@@ -44,7 +44,7 @@ def club_name(r):
 
 
 def chart(title, labels, values, y_title):
-    if not labels:
+    if not labels or not any(values):
         return "_nincs még adat_\n"
     quoted = ", ".join('"%s"' % l.replace('"', "'") for l in labels)
     return ("```mermaid\nxychart-beta\n  title \"%s\"\n  x-axis [%s]\n  y-axis \"%s\"\n  bar [%s]\n```\n"
@@ -123,7 +123,7 @@ def main():
             sold.append(("%s – %s" % (opened.get("home"), opened.get("away")), local(opened["t"]).strftime("%Y-%m-%d %H:%M"),
                          local(gone["t"]).strftime("%Y-%m-%d %H:%M") if gone else "–", hours_open,
                          "%d" % seats if seats is not None else "–"))
-        lines.append(table(["Meccs", "Nyitott", "Elfogyott", "Órák", "Szabad hely (max)"], sold))
+        lines.append(table(["Meccs", "Először kapható (észlelve)", "Elfogyott", "Órák", "Szabad hely (max)"], sold))
 
         lines += ["## Gyorsítások", ""]
         boosts = [r for r in rows if r["event"] in ("boost_started", "boost_ended", "boost_cancelled")]
