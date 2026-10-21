@@ -24,8 +24,26 @@ def load():
         with open(path, encoding="utf-8", newline="") as f:
             rows += list(csv.DictReader(f))
     for r in rows:
-        r["t"] = datetime.strptime(r["time_utc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-    return sorted(rows, key=lambda r: r["t"])
+        r["t"] = utc(r["time_utc"])
+    return sorted(rows + baseline_openings(rows), key=lambda r: r["t"])
+
+
+def utc(text):
+    return datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+
+
+def baseline_openings(rows):
+    """A match already on sale when the statistics began (guest_baseline) carries
+    the time its sale opened (detail "on_sale_at=..."): counted as an opening then."""
+    out = []
+    for r in rows:
+        if r["event"] != "guest_baseline" or not r.get("detail", "").startswith("on_sale_at="):
+            continue
+        opened = utc(r["detail"].split("=", 1)[1])
+        kickoff = utc(r["kickoff_utc"]) if r.get("kickoff_utc") else None
+        out.append(dict(r, event="guest_state", prev_state="closed", state="open", t=opened, free_seats="",
+                        days_before="%.2f" % ((kickoff - opened).total_seconds() / 86400) if kickoff else ""))
+    return out
 
 
 def num(value):
