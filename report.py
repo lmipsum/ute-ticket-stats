@@ -87,6 +87,27 @@ def sell_outs(rows):
     return sorted(result, key=lambda x: x[0]["t"])
 
 
+def opening_charts(openings):
+    lines = []
+    per_club = defaultdict(list)
+    for r in openings:
+        d = num(r.get("days_before"))
+        if d is not None:
+            per_club[club_name(r)].append(d)
+    clubs = sorted(per_club, key=lambda c: statistics.median(per_club[c]), reverse=True)
+    lines.append(chart("Nyitás a meccs előtt (nap, medián)", clubs,
+                       [round(statistics.median(per_club[c]), 1) for c in clubs], "nap"))
+    hours = Counter(local(r["t"]).hour for r in openings)
+    lines.append(chart("Nyitás órája", ["%d" % h for h in range(24)], [hours.get(h, 0) for h in range(24)], "db"))
+    days = Counter(local(r["t"]).weekday() for r in openings)
+    lines.append(chart("Nyitás napja", DAYS, [days.get(i, 0) for i in range(7)], "db"))
+    lines.append(table(["Klub", "Nyitások", "Medián (nap a meccs előtt)", "Legkorábban", "Legkésőbb"],
+                       [(c, len(per_club[c]), round(statistics.median(per_club[c]), 1),
+                         round(max(per_club[c]), 1), round(min(per_club[c]), 1)) for c in clubs]))
+
+    return lines
+
+
 def main():
     rows = load()
     lines = ["# UTE jegystatisztika", ""]
@@ -100,21 +121,10 @@ def main():
 
         openings = sale_openings(rows)
         lines += ["## Mikor nyit a jegyárusítás", ""]
-        per_club = defaultdict(list)
-        for r in openings:
-            d = num(r.get("days_before"))
-            if d is not None:
-                per_club[club_name(r)].append(d)
-        clubs = sorted(per_club, key=lambda c: statistics.median(per_club[c]), reverse=True)
-        lines.append(chart("Nyitás a meccs előtt (nap, medián)", clubs,
-                           [round(statistics.median(per_club[c]), 1) for c in clubs], "nap"))
-        hours = Counter(local(r["t"]).hour for r in openings)
-        lines.append(chart("Nyitás órája", ["%d" % h for h in range(24)], [hours.get(h, 0) for h in range(24)], "db"))
-        days = Counter(local(r["t"]).weekday() for r in openings)
-        lines.append(chart("Nyitás napja", DAYS, [days.get(i, 0) for i in range(7)], "db"))
-        lines.append(table(["Klub", "Nyitások", "Medián (nap a meccs előtt)", "Legkorábban", "Legkésőbb"],
-                           [(c, len(per_club[c]), round(statistics.median(per_club[c]), 1),
-                             round(max(per_club[c]), 1), round(min(per_club[c]), 1)) for c in clubs]))
+        if not openings:
+            lines.append("_nincs még adat_\n")
+        else:
+            lines += opening_charts(openings)
 
         lines += ["## Újpest idegenben: meddig volt vendégjegy", ""]
         sold = []
