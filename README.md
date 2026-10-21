@@ -6,12 +6,6 @@
 
 _nincs még adat_
 
-_nincs még adat_
-
-_nincs még adat_
-
-_nincs még adat_
-
 ## Újpest idegenben: meddig volt vendégjegy
 
 | Meccs | Először kapható (észlelve) | Elfogyott | Órák | Szabad hely (max) |
