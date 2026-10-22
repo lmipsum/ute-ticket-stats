@@ -14,3 +14,5 @@ time_utc,schema,event,seller,club,club_label,fixture_id,home,away,competition,ve
 2026-10-21T21:44:17Z,1,observed,csakjegyek,szedeak,szedeak,delut-szte-szedeak-deac-2026-10-24-1800,Délút-SZTE-Szedeák,DEAC,NB1/A,Városi Sportcsarnok Szeged,2026-10-24T16:00:00Z,2.76,,,,,
 2026-10-22T01:14:13Z,1,observed,csakjegyek,bvsc,BVSC,bvsc-tiszakecske-fc-2026-10-24-1300,BVSC,Tiszakécske FC,Merkantil Bank Liga,BVSC-Zugló Stadion,2026-10-24T11:00:00Z,2.41,,,,,
 2026-10-22T01:14:13Z,1,observed,csakjegyek,bvsc,BVSC,bvsc-aqvital-fc-csakvar-2026-10-31-1300,BVSC,Aqvital FC Csákvár,Merkantil Bank Liga,BVSC-Zugló Stadion,2026-10-31T12:00:00Z,9.45,,,,,
+2026-10-22T02:43:41Z,1,observed,csakjegyek,honved,honved,kispest-honved-fc-dvsc-2026-10-24-1430,Kispest–Honvéd FC,DVSC,OTP Bank Liga,Bozsik Aréna,2026-10-24T12:30:00Z,2.41,,,,,
+2026-10-22T02:43:41Z,1,observed,csakjegyek,honved,honved,kispest-honved-fc-noi-mtk-budapest-noi-2026-10-25-1500,Kispest–Honvéd FC Női,MTK Budapest Női,Simple Női Liga,Bozsik Aréna,2026-10-25T14:00:00Z,3.47,,,,,
