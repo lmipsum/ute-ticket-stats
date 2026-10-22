@@ -102,9 +102,41 @@ def sell_outs(rows):
         if not opened:
             continue
         gone = next((r for r in events if r["t"] > opened["t"] and r.get("state") in ("blocked", "closed")), None)
-        seats = [num(r.get("free_seats")) for r in events if num(r.get("free_seats")) is not None]
+        # Only this sale's seats: an extra batch after the sell-out is a reopening (below).
+        seats = [num(r.get("free_seats")) for r in events
+                 if num(r.get("free_seats")) is not None and (not gone or r["t"] <= gone["t"])]
         result.append((opened, gone, max(seats) if seats else None))
     return sorted(result, key=lambda x: x[0]["t"])
+
+
+def reopenings(rows):
+    """Away tickets on sale again after an earlier sale (an extra batch, returned
+    tickets): per match, every open after a sell-out or close, with the most free
+    seats seen while open and when they were gone again. A match first seen
+    "blocked" counts as sold out, as in sale_openings."""
+    by_match = defaultdict(list)
+    for r in rows:
+        if r["event"] in ("guest_state", "guest_baseline", "free_seats"):
+            by_match[(r.get("club"), r.get("fixture_id"))].append(r)
+    result = []
+    for events in by_match.values():
+        sold, is_open, current = False, False, None
+        for r in events:  # load() sorted them by time
+            state, seats = r.get("state"), num(r.get("free_seats"))
+            if r["event"] == "free_seats":
+                if current and not current["gone"] and seats is not None:
+                    current["seats"] = max(current["seats"] or 0, seats)
+            elif state == "open":
+                if sold and not is_open:
+                    current = {"row": r, "seats": seats, "gone": None}
+                    result.append(current)
+                sold = is_open = True
+            elif state in ("blocked", "closed"):
+                if is_open and current and not current["gone"]:
+                    current["gone"] = r
+                sold = sold or state == "blocked"
+                is_open = False
+    return sorted(result, key=lambda x: x["row"]["t"])
 
 
 def opening_charts(openings):
@@ -154,6 +186,16 @@ def main():
                          local(gone["t"]).strftime("%Y-%m-%d %H:%M") if gone else "–", hours_open,
                          "%d" % seats if seats is not None else "–"))
         lines.append(table(["Meccs", "Először kapható (észlelve)", "Elfogyott", "Órák", "Szabad hely (max)"], sold))
+
+        lines += ["## Újpest idegenben: újranyitások (pótlólagos jegyek, visszaváltás)", ""]
+        again = []
+        for r in reopenings(rows):
+            row, gone = r["row"], r["gone"]
+            again.append(("%s – %s" % (row.get("home"), row.get("away")), local(row["t"]).strftime("%Y-%m-%d %H:%M"),
+                          "%d" % r["seats"] if r["seats"] is not None else "–",
+                          local(gone["t"]).strftime("%Y-%m-%d %H:%M") if gone else "–",
+                          round((gone["t"] - row["t"]).total_seconds() / 3600, 1) if gone else "még kapható / nincs adat"))
+        lines.append(table(["Meccs", "Újra kapható (észlelve)", "Szabad hely (max)", "Újra elfogyott", "Órák"], again))
 
         lines += ["## Gyorsítások", ""]
         boosts = [r for r in rows if r["event"] in ("boost_started", "boost_ended", "boost_cancelled")]
