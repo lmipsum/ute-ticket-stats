@@ -46,3 +46,5 @@ time_utc,schema,event,seller,club,club_label,fixture_id,home,away,competition,ve
 2026-10-22T15:00:03Z,1,guest_state,jegymester,jegymester-3017,Újpest FC,743019-74003177-2026-10-24-1700,ETO FC,Újpest FC,OTP Bank Liga,Győri ETO Stadion,2026-10-24T15:00:00Z,2.0,,open,blocked,142,
 2026-10-22T15:00:03Z,1,notified,jegymester,jegymester-3017,Újpest FC,743019-74003177-2026-10-24-1700,ETO FC,Újpest FC,OTP Bank Liga,Győri ETO Stadion,2026-10-24T15:00:00Z,2.0,,open,,,guest_reopen
 2026-10-22T15:00:08Z,1,boost_ended,jegymester,jegymester-3017,Újpest FC,743019-74003177-2026-10-24-1700,ETO FC,Újpest FC,OTP Bank Liga,Győri ETO Stadion,2026-10-24T15:00:00Z,2.0,,on_sale,,,match boost 2026-10-22T14:45:00Z - 2026-10-22T16:45:00Z
+2026-10-22T16:50:01Z,1,boost_ended,jegymester,jegymester-3017,Újpest FC,,,,,,,,,on_sale,,,club boost 2026-10-22T14:50:00Z - 2026-10-22T16:50:00Z
+2026-10-22T16:51:25Z,1,free_seats,jegymester,jegymester-3017,Újpest FC,743019-74003177-2026-10-24-1700,ETO FC,Újpest FC,OTP Bank Liga,Győri ETO Stadion,2026-10-24T15:00:00Z,1.92,,open,,103,
