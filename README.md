@@ -1,6 +1,6 @@
 # UTE jegystatisztika
 
-28 esemény, 2026-10-06 – 2026-10-22 09:08 (Budapest idő). Nyers adatok: `events/ÉÉÉÉ-HH.csv`.
+39 esemény, 2026-10-06 – 2026-10-22 15:45 (Budapest idő). Nyers adatok: `events/ÉÉÉÉ-HH.csv`.
 
 ## Mikor nyit a jegyárusítás
 
@@ -42,6 +42,10 @@ xychart-beta
 | MTK – Újpest FC | 2026-10-16 08:18 | – | még kapható / nincs adat | 461 |
 | ETO FC – Újpest FC | 2026-10-20 12:11 | 2026-10-21 20:20 | 32.2 | 0 |
 
+## Újpest idegenben: újranyitások (pótlólagos jegyek, visszaváltás)
+
+_nincs még adat_
+
 ## Gyorsítások
 
 _nincs még adat_
@@ -50,7 +54,7 @@ _nincs még adat_
 
 | Esemény | db |
 |---|---|
-| free_seats | 13 |
-| observed | 9 |
+| observed | 19 |
+| free_seats | 14 |
 | guest_state | 3 |
 | guest_baseline | 3 |
