@@ -24,3 +24,4 @@ time_utc,schema,event,seller,club,club_label,fixture_id,home,away,competition,ve
 2026-10-22T07:08:03Z,1,observed,csakjegyek,mtk,MTK Budapest,mtk-budapest-ujpest-fc-2026-11-28-2000,MTK  Budapest,Újpest FC,OTP Bank Liga,Új Hidegkuti Nándor Stadion,2026-11-28T15:45:00Z,37.36,,,,,
 2026-10-22T07:08:03Z,1,observed,csakjegyek,mtk,MTK Budapest,mtk-budapest-debreceni-vsc-2026-12-12-2000,MTK  Budapest,Debreceni VSC,OTP Bank Liga,Új Hidegkuti Nándor Stadion,2026-12-13T14:45:00Z,52.32,,,,,
 2026-10-22T07:08:10Z,1,free_seats,csakjegyek,mtk,MTK Budapest,mtk-budapest-ujpest-fc-2026-11-28-2000,MTK,Újpest FC,OTP Bank Liga,Új Hidegkuti Nándor Stadion,2026-11-28T15:45:00Z,37.36,,open,,461,
+2026-10-22T10:48:01Z,1,free_seats,csakjegyek,mtk,MTK Budapest,mtk-budapest-ujpest-fc-2026-11-28-2000,MTK,Újpest FC,OTP Bank Liga,Új Hidegkuti Nándor Stadion,2026-11-28T15:45:00Z,37.21,,open,,461,
