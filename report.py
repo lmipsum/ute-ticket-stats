@@ -58,7 +58,9 @@ def local(t):
 
 
 def club_name(r):
-    return r.get("club_label") or r.get("club") or "?"
+    """The home club, which opens the sale - not the listing it was seen on
+    (jegymester-3017, Újpest's own list, shows every away match)."""
+    return r.get("home") or r.get("club_label") or r.get("club") or "?"
 
 
 def chart(title, labels, values, y_title):
@@ -119,7 +121,7 @@ def opening_charts(openings):
     lines.append(chart("Nyitás órája", ["%d" % h for h in range(24)], [hours.get(h, 0) for h in range(24)], "db"))
     days = Counter(local(r["t"]).weekday() for r in openings)
     lines.append(chart("Nyitás napja", DAYS, [days.get(i, 0) for i in range(7)], "db"))
-    lines.append(table(["Klub", "Nyitások", "Medián (nap a meccs előtt)", "Legkorábban", "Legkésőbb"],
+    lines.append(table(["Hazai klub", "Nyitások", "Medián (nap a meccs előtt)", "Legkorábban", "Legkésőbb"],
                        [(c, len(per_club[c]), round(statistics.median(per_club[c]), 1),
                          round(max(per_club[c]), 1), round(min(per_club[c]), 1)) for c in clubs]))
 
