@@ -18,3 +18,5 @@ time_utc,schema,event,seller,club,club_label,fixture_id,home,away,competition,ve
 2026-10-22T02:43:41Z,1,observed,csakjegyek,honved,honved,kispest-honved-fc-noi-mtk-budapest-noi-2026-10-25-1500,Kispest–Honvéd FC Női,MTK Budapest Női,Simple Női Liga,Bozsik Aréna,2026-10-25T14:00:00Z,3.47,,,,,
 2026-10-22T05:33:25Z,1,free_seats,jegymester,jegymester-3017,Újpest FC,743019-74003177-2026-10-24-1700,ETO FC,Újpest FC,OTP Bank Liga,Győri ETO Stadion,2026-10-24T15:00:00Z,2.39,,blocked,,0,
 2026-10-22T05:33:31Z,1,free_seats,jegymester,jegymester-3017,Újpest FC,742985-74003133-2026-10-29-1900,Szeged-Csanád Grosics Akadémia,Újpest FC,MOL Magyar Kupa,Szent Gellért Fórum,2026-10-29T18:00:00Z,7.52,,open,,269,
+2026-10-22T06:24:25Z,1,free_seats,jegymester,jegymester-3017,Újpest FC,742985-74003133-2026-10-29-1900,Szeged-Csanád Grosics Akadémia,Újpest FC,MOL Magyar Kupa,Szent Gellért Fórum,2026-10-29T18:00:00Z,7.48,,open,,267,
+2026-10-22T06:24:42Z,1,free_seats,jegymester,jegymester-3017,Újpest FC,743019-74003177-2026-10-24-1700,ETO FC,Újpest FC,OTP Bank Liga,Győri ETO Stadion,2026-10-24T15:00:00Z,2.36,,blocked,,0,
