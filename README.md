@@ -1,15 +1,15 @@
 # UTE jegystatisztika
 
-20 esemény, 2026-10-06 – 2026-10-22 04:43 (Budapest idő). Nyers adatok: `events/ÉÉÉÉ-HH.csv`.
+28 esemény, 2026-10-06 – 2026-10-22 09:08 (Budapest idő). Nyers adatok: `events/ÉÉÉÉ-HH.csv`.
 
 ## Mikor nyit a jegyárusítás
 
 ```mermaid
 xychart-beta
   title "Nyitás a meccs előtt (nap, medián)"
-  x-axis ["MTK Budapest", "Újpest FC"]
+  x-axis ["MTK", "Szeged-Csanád Grosics Akadémia", "ETO FC"]
   y-axis "nap"
-  bar [43.4, 13.6]
+  bar [43.4, 23.1, 4.2]
 ```
 
 ```mermaid
@@ -28,17 +28,18 @@ xychart-beta
   bar [0, 2, 0, 0, 1, 0, 0]
 ```
 
-| Klub | Nyitások | Medián (nap a meccs előtt) | Legkorábban | Legkésőbb |
+| Hazai klub | Nyitások | Medián (nap a meccs előtt) | Legkorábban | Legkésőbb |
 |---|---|---|---|---|
-| MTK Budapest | 1 | 43.4 | 43.4 | 43.4 |
-| Újpest FC | 2 | 13.6 | 23.1 | 4.2 |
+| MTK | 1 | 43.4 | 43.4 | 43.4 |
+| Szeged-Csanád Grosics Akadémia | 1 | 23.1 | 23.1 | 23.1 |
+| ETO FC | 1 | 4.2 | 4.2 | 4.2 |
 
 ## Újpest idegenben: meddig volt vendégjegy
 
 | Meccs | Először kapható (észlelve) | Elfogyott | Órák | Szabad hely (max) |
 |---|---|---|---|---|
 | Szeged-Csanád Grosics Akadémia – Újpest FC | 2026-10-06 18:00 | – | még kapható / nincs adat | 269 |
-| MTK – Újpest FC | 2026-10-16 08:18 | – | még kapható / nincs adat | – |
+| MTK – Újpest FC | 2026-10-16 08:18 | – | még kapható / nincs adat | 461 |
 | ETO FC – Újpest FC | 2026-10-20 12:11 | 2026-10-21 20:20 | 32.2 | 0 |
 
 ## Gyorsítások
@@ -49,7 +50,7 @@ _nincs még adat_
 
 | Esemény | db |
 |---|---|
-| free_seats | 8 |
-| observed | 6 |
+| free_seats | 13 |
+| observed | 9 |
 | guest_state | 3 |
 | guest_baseline | 3 |
