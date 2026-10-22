@@ -12,3 +12,5 @@ time_utc,schema,event,seller,club,club_label,fixture_id,home,away,competition,ve
 2026-10-21T20:02:49Z,1,free_seats,jegymester,jegymester-3017,Újpest FC,743019-74003177-2026-10-24-1700,ETO FC,Újpest FC,OTP Bank Liga,Győri ETO Stadion,2026-10-24T15:00:00Z,2.79,,blocked,,0,
 2026-10-21T21:31:12Z,1,observed,csakjegyek,kozarmislenyfc,kozarmislenyfc,hr-rent-kozarmisleny-szentlorinc-se-2026-10-24-1500,HR-Rent Kozármisleny,Szentlőrinc SE,Merkantil Bank Liga,Feleki Attila Sportközpont,2026-10-24T13:00:00Z,2.64,,,,,
 2026-10-21T21:44:17Z,1,observed,csakjegyek,szedeak,szedeak,delut-szte-szedeak-deac-2026-10-24-1800,Délút-SZTE-Szedeák,DEAC,NB1/A,Városi Sportcsarnok Szeged,2026-10-24T16:00:00Z,2.76,,,,,
+2026-10-22T01:14:13Z,1,observed,csakjegyek,bvsc,BVSC,bvsc-tiszakecske-fc-2026-10-24-1300,BVSC,Tiszakécske FC,Merkantil Bank Liga,BVSC-Zugló Stadion,2026-10-24T11:00:00Z,2.41,,,,,
+2026-10-22T01:14:13Z,1,observed,csakjegyek,bvsc,BVSC,bvsc-aqvital-fc-csakvar-2026-10-31-1300,BVSC,Aqvital FC Csákvár,Merkantil Bank Liga,BVSC-Zugló Stadion,2026-10-31T12:00:00Z,9.45,,,,,
