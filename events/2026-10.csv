@@ -103,3 +103,5 @@ time_utc,schema,event,seller,club,club_label,fixture_id,home,away,competition,ve
 2026-10-24T11:03:14Z,1,free_seats,jegymester,jegymester-3017,Újpest FC,743019-74003177-2026-10-24-1700,ETO FC,Újpest FC,OTP Bank Liga,Győri ETO Stadion,2026-10-24T15:00:00Z,0.16,,open,,1,
 2026-10-24T11:08:30Z,1,free_seats,csakjegyek,mtk,MTK Budapest,mtk-budapest-ujpest-fc-2026-11-28-2000,MTK,Újpest FC,OTP Bank Liga,Új Hidegkuti Nándor Stadion,2026-11-28T15:45:00Z,35.19,,open,,459,
 2026-10-24T11:14:27Z,1,free_seats,jegymester,jegymester-3017,Újpest FC,742985-74003133-2026-10-29-1900,Szeged-Csanád Grosics Akadémia,Újpest FC,MOL Magyar Kupa,Szent Gellért Fórum,2026-10-29T18:00:00Z,5.28,,open,,249,
+2026-10-24T12:07:11Z,1,guest_state,jegymester,jegymester-3017,Újpest FC,743019-74003177-2026-10-24-1700,ETO FC,Újpest FC,OTP Bank Liga,Győri ETO Stadion,2026-10-24T15:00:00Z,0.12,,blocked,open,0,
+2026-10-24T12:20:03Z,1,free_seats,jegymester,jegymester-3017,Újpest FC,742985-74003133-2026-10-29-1900,Szeged-Csanád Grosics Akadémia,Újpest FC,MOL Magyar Kupa,Szent Gellért Fórum,2026-10-29T18:00:00Z,5.24,,open,,258,
