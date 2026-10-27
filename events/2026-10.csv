@@ -157,3 +157,5 @@ time_utc,schema,event,seller,club,club_label,fixture_id,home,away,competition,ve
 2026-10-26T21:49:06Z,1,listed,csakjegyek,szedeak,szedeak,delut-szte-szedeak-atomeromu-se-2026-10-31-1800,Délút-SZTE-Szedeák,Atomerőmű SE,NB1/A,Városi Sportcsarnok Szeged,2026-10-31T17:00:00Z,4.8,,,,,
 2026-10-27T01:13:02Z,1,free_seats,jegymester,jegymester-3017,Újpest FC,742985-74003133-2026-10-29-1900,Szeged-Csanád Grosics Akadémia,Újpest FC,MOL Magyar Kupa,Szent Gellért Fórum,2026-10-29T18:00:00Z,2.7,,open,,197,
 2026-10-27T02:08:06Z,1,unlisted,csakjegyek,honved,honved,kispest-honved-fc-noi-mtk-budapest-noi-2026-10-25-1500,,,,,,,,,,,
+2026-10-27T06:05:14Z,1,free_seats,dvsc,dvsc,DVSC,3fc8aea3-d338-4e48-8db1-b02b482a5784-2026-11-08-1530,DVSC,Újpest FC,OTP Bank Liga NB1 2026/2027,Nagyerdei Stadion,2026-11-08T14:30:00Z,12.35,,open,,1399,
+2026-10-27T06:05:49Z,1,free_seats,jegymester,jegymester-3017,Újpest FC,742985-74003133-2026-10-29-1900,Szeged-Csanád Grosics Akadémia,Újpest FC,MOL Magyar Kupa,Szent Gellért Fórum,2026-10-29T18:00:00Z,2.5,,open,,196,
