@@ -1,15 +1,15 @@
 # UTE jegystatisztika
 
-138 esemény, 2026-10-06 – 2026-10-26 09:33 (Budapest idő). Nyers adatok: `events/ÉÉÉÉ-HH.csv`.
+167 esemény, 2026-10-06 – 2026-10-27 09:05 (Budapest idő). Nyers adatok: `events/ÉÉÉÉ-HH.csv`.
 
 ## Mikor nyit a jegyárusítás
 
 ```mermaid
 xychart-beta
   title "Nyitás a meccs előtt (nap, medián)"
-  x-axis ["MTK", "Szeged-Csanád Grosics Akadémia", "ETO FC"]
+  x-axis ["MTK", "Szeged-Csanád Grosics Akadémia", "DVSC", "ETO FC"]
   y-axis "nap"
-  bar [43.4, 23.1, 4.2]
+  bar [43.4, 23.1, 13.2, 4.2]
 ```
 
 ```mermaid
@@ -17,7 +17,7 @@ xychart-beta
   title "Nyitás órája"
   x-axis ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23"]
   y-axis "db"
-  bar [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0]
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0]
 ```
 
 ```mermaid
@@ -25,13 +25,14 @@ xychart-beta
   title "Nyitás napja"
   x-axis ["H", "K", "Sze", "Cs", "P", "Szo", "V"]
   y-axis "db"
-  bar [0, 2, 0, 0, 1, 0, 0]
+  bar [1, 2, 0, 0, 1, 0, 0]
 ```
 
 | Hazai klub | Nyitások | Medián (nap a meccs előtt) | Legkorábban | Legkésőbb |
 |---|---|---|---|---|
 | MTK | 1 | 43.4 | 43.4 | 43.4 |
 | Szeged-Csanád Grosics Akadémia | 1 | 23.1 | 23.1 | 23.1 |
+| DVSC | 1 | 13.2 | 13.2 | 13.2 |
 | ETO FC | 1 | 4.2 | 4.2 | 4.2 |
 
 ## Újpest idegenben: meddig volt vendégjegy
@@ -41,6 +42,7 @@ xychart-beta
 | Szeged-Csanád Grosics Akadémia – Újpest FC | 2026-10-06 18:00 | – | még kapható / nincs adat | 269 |
 | MTK – Újpest FC | 2026-10-16 08:18 | – | még kapható / nincs adat | 461 |
 | ETO FC – Újpest FC | 2026-10-20 12:11 | 2026-10-21 20:20 | 32.2 | 0 |
+| DVSC – Újpest FC | 2026-10-26 11:04 | – | még kapható / nincs adat | 1409 |
 
 ## Újpest idegenben: újranyitások (pótlólagos jegyek, visszaváltás)
 
@@ -58,12 +60,12 @@ xychart-beta
 
 | Esemény | db |
 |---|---|
-| free_seats | 96 |
-| observed | 22 |
-| unlisted | 6 |
-| guest_state | 5 |
+| free_seats | 119 |
+| observed | 23 |
+| unlisted | 8 |
+| guest_state | 6 |
 | guest_baseline | 3 |
 | boost_started | 2 |
+| notified | 2 |
 | boost_ended | 2 |
-| notified | 1 |
-| listed | 1 |
+| listed | 2 |
