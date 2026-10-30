@@ -1,8 +1,13 @@
 name: report
 
-# Rebuilds README.md (charts and tables) from events/*.csv once a day; it is
-# committed only when it changed (the report shows the last event's time).
+# Rebuilds README.md (charts and tables) from events/*.csv whenever the watcher
+# pushes events, and once a day (time-based columns, e.g. a match that has been
+# played); it is committed only when it changed. Its own README commit (by
+# GITHUB_TOKEN) triggers no further run.
 on:
+  push:
+    branches: [main]
+    paths: ["events/**"]
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:

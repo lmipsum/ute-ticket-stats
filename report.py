@@ -90,8 +90,14 @@ def sale_openings(rows):
     return openings
 
 
+def kickoff(r):
+    return utc(r["kickoff_utc"]) if r.get("kickoff_utc") else None
+
+
 def sell_outs(rows):
-    """Per watched away match: first open, first sold out (blocked, or closed after open)."""
+    """Per watched away match: first open, first gone (blocked, or closed after
+    open), most free seats. "Gone" can also be the sale closing at kickoff with
+    seats left (see sale_ended_at_kickoff)."""
     by_match = defaultdict(list)
     for r in rows:
         if r["event"] in ("guest_state", "free_seats"):
@@ -105,8 +111,37 @@ def sell_outs(rows):
         # Only this sale's seats: an extra batch after the sell-out is a reopening (below).
         seats = [num(r.get("free_seats")) for r in events
                  if num(r.get("free_seats")) is not None and (not gone or r["t"] <= gone["t"])]
-        result.append((opened, gone, max(seats) if seats else None))
+        last = seats[-1] if seats else None
+        result.append((opened, gone, max(seats) if seats else None, last))
     return sorted(result, key=lambda x: x[0]["t"])
+
+
+# A sale that closes this close to kickoff, or after it, ended with the match,
+# not with the tickets (the check after kickoff sees the sector closed).
+KICKOFF_CLOSE_MARGIN_S = 30 * 60
+
+
+def sale_ended_at_kickoff(gone):
+    k = kickoff(gone)
+    return (gone.get("state") == "closed" and k is not None
+            and (gone["t"] - k).total_seconds() >= -KICKOFF_CLOSE_MARGIN_S)
+
+
+def sell_out_row(opened, gone, seats, last, now):
+    """(match, first open, sold out, hours, most free seats) for the table."""
+    match = "%s – %s" % (opened.get("home"), opened.get("away"))
+    first = local(opened["t"]).strftime("%Y-%m-%d %H:%M")
+    most = "%d" % seats if seats is not None else "–"
+    k = kickoff(opened)
+    if gone and sale_ended_at_kickoff(gone):
+        left = " (%d hely maradt)" % last if last else ""
+        return match, first, "nem fogyott el: a meccs kezdetén zárult" + left, "–", most
+    if gone:
+        return (match, first, local(gone["t"]).strftime("%Y-%m-%d %H:%M"),
+                round((gone["t"] - opened["t"]).total_seconds() / 3600, 1), most)
+    if k is not None and k <= now:
+        return match, first, "–", "nincs adat (a meccs lement)", most
+    return match, first, "–", "még kapható / nincs adat", most
 
 
 def reopenings(rows):
@@ -179,12 +214,8 @@ def main():
             lines += opening_charts(openings)
 
         lines += ["## Újpest idegenben: meddig volt vendégjegy", ""]
-        sold = []
-        for opened, gone, seats in sell_outs(rows):
-            hours_open = round((gone["t"] - opened["t"]).total_seconds() / 3600, 1) if gone else "még kapható / nincs adat"
-            sold.append(("%s – %s" % (opened.get("home"), opened.get("away")), local(opened["t"]).strftime("%Y-%m-%d %H:%M"),
-                         local(gone["t"]).strftime("%Y-%m-%d %H:%M") if gone else "–", hours_open,
-                         "%d" % seats if seats is not None else "–"))
+        now = datetime.now(timezone.utc)
+        sold = [sell_out_row(*s, now) for s in sell_outs(rows)]
         lines.append(table(["Meccs", "Először kapható (észlelve)", "Elfogyott", "Órák", "Szabad hely (max)"], sold))
 
         lines += ["## Újpest idegenben: újranyitások (pótlólagos jegyek, visszaváltás)", ""]
