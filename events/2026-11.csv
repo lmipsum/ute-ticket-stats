@@ -79,3 +79,5 @@ time_utc,schema,event,seller,club,club_label,fixture_id,home,away,competition,ve
 2026-11-03T20:54:07Z,1,free_seats,csakjegyek,mtk,MTK Budapest,mtk-budapest-ujpest-fc-2026-11-28-2000,MTK,Újpest FC,OTP Bank Liga,Új Hidegkuti Nándor Stadion,2026-11-28T15:45:00Z,24.79,,open,,339,
 2026-11-03T21:42:20Z,1,free_seats,dvsc,dvsc,DVSC,3fc8aea3-d338-4e48-8db1-b02b482a5784-2026-11-08-1530,DVSC,Újpest FC,OTP Bank Liga NB1 2026/2027,Nagyerdei Stadion,2026-11-08T14:30:00Z,4.7,,open,,1164,
 2026-11-03T22:45:20Z,1,free_seats,dvsc,dvsc,DVSC,3fc8aea3-d338-4e48-8db1-b02b482a5784-2026-11-08-1530,DVSC,Újpest FC,OTP Bank Liga NB1 2026/2027,Nagyerdei Stadion,2026-11-08T14:30:00Z,4.66,,open,,1160,
+2026-11-03T23:25:13Z,1,listed,csakjegyek,kozarmislenyfc,HR-Rent Kozármisleny,hr-rent-kozarmisleny-fc-ajka-2026-11-07-1500,HR-Rent Kozármisleny,FC Ajka,Merkantil Bank Liga,Feleki Attila Sportközpont,2026-11-07T14:00:00Z,3.61,,,,,
+2026-11-03T23:25:13Z,1,unlisted,csakjegyek,kozarmislenyfc,HR-Rent Kozármisleny,hr-rent-kozarmisleny-soroksar-sc-2026-10-28-1730,,,,,,,,,,,
