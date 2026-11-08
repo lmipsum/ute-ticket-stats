@@ -181,3 +181,6 @@ time_utc,schema,event,seller,club,club_label,fixture_id,home,away,competition,ve
 2026-11-08T09:58:55Z,1,free_seats,csakjegyek,mtk,MTK Budapest,mtk-budapest-ujpest-fc-2026-11-28-2000,MTK,Újpest FC,OTP Bank Liga,Új Hidegkuti Nándor Stadion,2026-11-28T15:45:00Z,20.24,,open,,318,
 2026-11-08T10:58:20Z,1,free_seats,dvsc,dvsc,DVSC,3fc8aea3-d338-4e48-8db1-b02b482a5784-2026-11-08-1530,DVSC,Újpest FC,OTP Bank Liga NB1 2026/2027,Nagyerdei Stadion,2026-11-08T14:30:00Z,0.15,,open,,918,
 2026-11-08T10:58:41Z,1,free_seats,csakjegyek,mtk,MTK Budapest,mtk-budapest-ujpest-fc-2026-11-28-2000,MTK,Újpest FC,OTP Bank Liga,Új Hidegkuti Nándor Stadion,2026-11-28T15:45:00Z,20.2,,open,,311,
+2026-11-08T11:30:03Z,1,kickoff_window_started,dvsc,dvsc,DVSC,3fc8aea3-d338-4e48-8db1-b02b482a5784-2026-11-08-1530,DVSC,Újpest FC,OTP Bank Liga NB1 2026/2027,Nagyerdei Stadion,2026-11-08T14:30:00Z,0.12,,open,,,2026-11-08T11:30:00Z - 2026-11-08T14:45:00Z every 5 min
+2026-11-08T11:34:58Z,1,free_seats,dvsc,dvsc,DVSC,3fc8aea3-d338-4e48-8db1-b02b482a5784-2026-11-08-1530,DVSC,Újpest FC,OTP Bank Liga NB1 2026/2027,Nagyerdei Stadion,2026-11-08T14:30:00Z,0.12,,open,,917,
+2026-11-08T11:40:06Z,1,free_seats,dvsc,dvsc,DVSC,3fc8aea3-d338-4e48-8db1-b02b482a5784-2026-11-08-1530,DVSC,Újpest FC,OTP Bank Liga NB1 2026/2027,Nagyerdei Stadion,2026-11-08T14:30:00Z,0.12,,open,,915,
