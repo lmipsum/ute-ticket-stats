@@ -1,6 +1,6 @@
 # UTE jegystatisztika
 
-450 esemény, 2026-10-06 – 2026-11-08 13:52 (Budapest idő). Nyers adatok: `events/ÉÉÉÉ-HH.csv`.
+451 esemény, 2026-10-06 – 2026-11-08 14:09 (Budapest idő). Nyers adatok: `events/ÉÉÉÉ-HH.csv`.
 
 ## Mikor nyit a jegyárusítás
 
@@ -66,7 +66,7 @@ xychart-beta
 
 | Esemény | db |
 |---|---|
-| free_seats | 380 |
+| free_seats | 381 |
 | observed | 23 |
 | unlisted | 20 |
 | listed | 10 |
