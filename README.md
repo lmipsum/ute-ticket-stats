@@ -1,6 +1,6 @@
 # UTE jegystatisztika
 
-459 esemény, 2026-10-06 – 2026-11-08 15:14 (Budapest idő). Nyers adatok: `events/ÉÉÉÉ-HH.csv`.
+461 esemény, 2026-10-06 – 2026-11-08 15:34 (Budapest idő). Nyers adatok: `events/ÉÉÉÉ-HH.csv`.
 
 ## Mikor nyit a jegyárusítás
 
@@ -42,7 +42,7 @@ xychart-beta
 | Szeged-Csanád Grosics Akadémia – Újpest FC | 2026-10-06 18:00 | nem fogyott el: a meccs kezdetén zárult (68 hely maradt) | – | 269 |
 | MTK – Újpest FC | 2026-10-16 08:18 | – | még kapható / nincs adat | 461 |
 | ETO FC – Újpest FC | 2026-10-20 12:11 | 2026-10-21 20:20 | 32.2 | 0 |
-| DVSC – Újpest FC | 2026-10-26 11:04 | – | még kapható / nincs adat | 1409 |
+| DVSC – Újpest FC | 2026-10-26 11:04 | – | nincs adat (a meccs lement) | 1409 |
 
 ## Újpest idegenben: újranyitások (pótlólagos jegyek, visszaváltás)
 
@@ -66,7 +66,7 @@ xychart-beta
 
 | Esemény | db |
 |---|---|
-| free_seats | 389 |
+| free_seats | 391 |
 | observed | 23 |
 | unlisted | 20 |
 | listed | 10 |
