@@ -1,6 +1,6 @@
 # UTE jegystatisztika
 
-439 esemény, 2026-10-06 – 2026-11-08 11:58 (Budapest idő). Nyers adatok: `events/ÉÉÉÉ-HH.csv`.
+442 esemény, 2026-10-06 – 2026-11-08 12:40 (Budapest idő). Nyers adatok: `events/ÉÉÉÉ-HH.csv`.
 
 ## Mikor nyit a jegyárusítás
 
@@ -52,7 +52,9 @@ xychart-beta
 
 ## Meccs körüli sűrítés (zárás a kezdéshez képest)
 
-_nincs még adat_
+| Meccs | Kezdés | Ablak | Állapot az elején | Változások az ablakban | Állapot a végén |
+|---|---|---|---|---|---|
+| DVSC – Újpest FC | 2026-11-08 15:30 | 12:30–15:45 (5 min) | open | nincs | fut |
 
 ## Gyorsítások
 
@@ -64,7 +66,7 @@ _nincs még adat_
 
 | Esemény | db |
 |---|---|
-| free_seats | 371 |
+| free_seats | 373 |
 | observed | 23 |
 | unlisted | 19 |
 | listed | 10 |
@@ -73,3 +75,4 @@ _nincs még adat_
 | boost_started | 2 |
 | notified | 2 |
 | boost_ended | 2 |
+| kickoff_window_started | 1 |
