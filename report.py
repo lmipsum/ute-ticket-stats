@@ -174,6 +174,46 @@ def reopenings(rows):
     return sorted(result, key=lambda x: x["row"]["t"])
 
 
+def kickoff_windows(rows):
+    """Per kickoff window (kickoff_window_started; detail "<start> - <end> every N min"):
+    the away state at its start and end, and every state change inside it, with
+    minutes relative to kickoff. These changes are measured at the window's
+    interval, those outside it only at the club's own (often daily) interval."""
+    changes = defaultdict(list)
+    ended = {}
+    for r in rows:
+        key = (r.get("club"), r.get("fixture_id"))
+        if r["event"] == "guest_state":
+            changes[key].append(r)
+        elif r["event"] == "kickoff_window_ended":
+            ended[key] = r
+    result = []
+    for r in rows:
+        if r["event"] != "kickoff_window_started":
+            continue
+        key = (r.get("club"), r.get("fixture_id"))
+        span, _, every = r.get("detail", "").partition(" every ")
+        start, _, end = span.partition(" - ")
+        try:
+            start, end = utc(start), utc(end)
+        except ValueError:
+            continue
+        k = kickoff(r)
+        inside = []
+        for c in changes[key]:
+            if start <= c["t"] <= end:
+                rel = " (%+d perc)" % round((c["t"] - k).total_seconds() / 60) if k else ""
+                inside.append("%s %s→%s%s" % (local(c["t"]).strftime("%H:%M"), c.get("prev_state") or "?", c.get("state"), rel))
+        last = ended.get(key)
+        result.append(("%s – %s" % (r.get("home"), r.get("away")),
+                       local(k).strftime("%Y-%m-%d %H:%M") if k else "–",
+                       "%s–%s (%s)" % (local(start).strftime("%H:%M"), local(end).strftime("%H:%M"), every or "?"),
+                       r.get("state") or "–",
+                       ", ".join(inside) or "nincs",
+                       (last.get("state") or "–") if last else "fut"))
+    return result
+
+
 def opening_charts(openings):
     lines = []
     per_club = defaultdict(list)
@@ -227,6 +267,10 @@ def main():
                           local(gone["t"]).strftime("%Y-%m-%d %H:%M") if gone else "–",
                           round((gone["t"] - row["t"]).total_seconds() / 3600, 1) if gone else "még kapható / nincs adat"))
         lines.append(table(["Meccs", "Újra kapható (észlelve)", "Szabad hely (max)", "Újra elfogyott", "Órák"], again))
+
+        lines += ["## Meccs körüli sűrítés (zárás a kezdéshez képest)", ""]
+        lines.append(table(["Meccs", "Kezdés", "Ablak", "Állapot az elején", "Változások az ablakban", "Állapot a végén"],
+                           kickoff_windows(rows)))
 
         lines += ["## Gyorsítások", ""]
         boosts = [r for r in rows if r["event"] in ("boost_started", "boost_ended", "boost_cancelled")]
