@@ -50,6 +50,10 @@ xychart-beta
 |---|---|---|---|---|
 | ETO FC – Újpest FC | 2026-10-22 17:00 | 142 | 2026-10-24 14:07 | 45.1 |
 
+## Meccs körüli sűrítés (zárás a kezdéshez képest)
+
+_nincs még adat_
+
 ## Gyorsítások
 
 | Kimenet | db |
