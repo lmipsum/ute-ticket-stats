@@ -252,3 +252,5 @@ time_utc,schema,event,seller,club,club_label,fixture_id,home,away,competition,ve
 2026-11-12T20:03:26Z,1,free_seats,csakjegyek,mtk,MTK Budapest,mtk-budapest-ujpest-fc-2026-11-28-2000,MTK,Újpest FC,OTP Bank Liga,Új Hidegkuti Nándor Stadion,2026-11-28T15:45:00Z,15.82,,open,,252,
 2026-11-12T21:06:41Z,1,free_seats,csakjegyek,mtk,MTK Budapest,mtk-budapest-ujpest-fc-2026-11-28-2000,MTK,Újpest FC,OTP Bank Liga,Új Hidegkuti Nándor Stadion,2026-11-28T15:45:00Z,15.78,,open,,246,
 2026-11-12T22:37:27Z,1,unlisted,csakjegyek,szedeak,Délút-SZTE-Szedeák,delut-szte-szedeak-mvm-ose-lions-2026-11-11-1800,,,,,,,,,,,
+2026-11-13T03:43:03Z,1,listed,csakjegyek,honved,Kispest–Honvéd FC,kispest-honved-fc-noi-ujpest-fc-noi-2026-11-19-1900,Kispest–Honvéd FC Női,Újpest FC Női,Simple Női Liga,Bozsik Aréna,2026-11-19T18:00:00Z,6.6,,,,,
+2026-11-13T03:43:03Z,1,listed,csakjegyek,honved,Kispest–Honvéd FC,kispest-honved-fc-paksi-fc-2026-11-22-1830,Kispest–Honvéd FC,Paksi FC,OTP Bank Liga,Bozsik Aréna,2026-11-22T17:30:00Z,9.57,,,,,
