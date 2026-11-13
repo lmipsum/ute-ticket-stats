@@ -254,3 +254,7 @@ time_utc,schema,event,seller,club,club_label,fixture_id,home,away,competition,ve
 2026-11-12T22:37:27Z,1,unlisted,csakjegyek,szedeak,Délút-SZTE-Szedeák,delut-szte-szedeak-mvm-ose-lions-2026-11-11-1800,,,,,,,,,,,
 2026-11-13T03:43:03Z,1,listed,csakjegyek,honved,Kispest–Honvéd FC,kispest-honved-fc-noi-ujpest-fc-noi-2026-11-19-1900,Kispest–Honvéd FC Női,Újpest FC Női,Simple Női Liga,Bozsik Aréna,2026-11-19T18:00:00Z,6.6,,,,,
 2026-11-13T03:43:03Z,1,listed,csakjegyek,honved,Kispest–Honvéd FC,kispest-honved-fc-paksi-fc-2026-11-22-1830,Kispest–Honvéd FC,Paksi FC,OTP Bank Liga,Bozsik Aréna,2026-11-22T17:30:00Z,9.57,,,,,
+2026-11-13T06:55:05Z,1,listed,csakjegyek,vasas,vasas,vasas-fc-budapest-honved-fc-2026-11-28-1330,Vasas FC,Kispest-Honvéd FC,OTP Bank Liga,Illovszky Rudolf Stadion,2026-11-28T12:30:00Z,15.23,,,,,
+2026-11-13T06:55:05Z,1,listed,csakjegyek,vasas,vasas,vasas-fc-ujpest-fc-2026-12-12-1930,Vasas FC,Újpest FC,OTP Bank Liga,Illovszky Rudolf Stadion,2026-12-12T18:30:00Z,29.48,,,,,
+2026-11-13T06:55:08Z,1,guest_state,csakjegyek,vasas,Vasas FC,vasas-fc-ujpest-fc-2026-12-12-1930,Vasas FC,Újpest FC,OTP Bank Liga,Illovszky Rudolf Stadion,2026-12-12T18:30:00Z,29.48,,blocked,,0,
+2026-11-13T06:55:09Z,1,notified,csakjegyek,vasas,Vasas FC,vasas-fc-ujpest-fc-2026-12-12-1930,Vasas FC,Újpest FC,OTP Bank Liga,Illovszky Rudolf Stadion,2026-12-12T18:30:00Z,29.48,,blocked,,,new
