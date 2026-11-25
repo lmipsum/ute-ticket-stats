@@ -1,4 +1,4 @@
-"""Builds README.md from events/*.csv (written by ute-ticket-watch, app/stats.py).
+"""Builds README.md from events/*.csv (written by notixy, internal/stats).
 
 Stdlib only; run by .github/workflows/report.yml. GitHub renders the Mermaid
 charts and tables of the README itself. Times are shown in Budapest time.
@@ -94,13 +94,14 @@ def kickoff(r):
     return utc(r["kickoff_utc"]) if r.get("kickoff_utc") else None
 
 
-def sell_outs(rows):
+def sell_outs(rows, events=("guest_state", "free_seats")):
     """Per watched away match: first open, first gone (blocked, or closed after
     open), most free seats. "Gone" can also be the sale closing at kickoff with
-    seats left (see sale_ended_at_kickoff)."""
+    seats left (see sale_ended_at_kickoff). events are the state and free-seat
+    rows of the sale: the public away sectors', or the reserved ones'."""
     by_match = defaultdict(list)
     for r in rows:
-        if r["event"] in ("guest_state", "free_seats"):
+        if r["event"] in events:
             by_match[(r.get("club"), r.get("fixture_id"))].append(r)
     result = []
     for (_, fid), events in by_match.items():
@@ -257,6 +258,11 @@ def main():
         now = datetime.now(timezone.utc)
         sold = [sell_out_row(*s, now) for s in sell_outs(rows)]
         lines.append(table(["Meccs", "Először kapható (észlelve)", "Elfogyott", "Órák", "Szabad hely (max)"], sold))
+        lines += ["A szabad helyek 2026-11-25 előtt a fenntartott szektorok helyeit is tartalmazták.", ""]
+
+        lines += ["## Újpest idegenben: fenntartott szektorok (csak külön jogosultsággal)", ""]
+        reserved = [sell_out_row(*s, now) for s in sell_outs(rows, ("reserved_state", "reserved_free_seats"))]
+        lines.append(table(["Meccs", "Először kapható (észlelve)", "Elfogyott", "Órák", "Szabad hely (max)"], reserved))
 
         lines += ["## Újpest idegenben: újranyitások (pótlólagos jegyek, visszaváltás)", ""]
         again = []
