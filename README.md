@@ -1,6 +1,6 @@
 # UTE jegystatisztika
 
-633 esemény, 2026-10-06 – 2026-11-25 19:48 (Budapest idő). Nyers adatok: `events/ÉÉÉÉ-HH.csv`.
+636 esemény, 2026-10-06 – 2026-11-25 20:08 (Budapest idő). Nyers adatok: `events/ÉÉÉÉ-HH.csv`.
 
 ## Mikor nyit a jegyárusítás
 
@@ -48,7 +48,9 @@ A szabad helyek 2026-11-25 előtt a fenntartott szektorok helyeit is tartalmazt�
 
 ## Újpest idegenben: fenntartott szektorok (csak külön jogosultsággal)
 
-_nincs még adat_
+| Meccs | Először kapható (észlelve) | Elfogyott | Órák | Szabad hely (max) |
+|---|---|---|---|---|
+| MTK – Újpest FC | 2026-11-25 20:08 | – | még kapható / nincs adat | 4 |
 
 ## Újpest idegenben: újranyitások (pótlólagos jegyek, visszaváltás)
 
@@ -72,14 +74,15 @@ _nincs még adat_
 
 | Esemény | db |
 |---|---|
-| free_seats | 533 |
+| free_seats | 534 |
 | unlisted | 32 |
 | observed | 23 |
 | listed | 21 |
 | guest_state | 10 |
 | notified | 5 |
 | guest_baseline | 3 |
-| boost_started | 2 |
+| boost_started | 3 |
 | boost_ended | 2 |
 | kickoff_window_started | 1 |
 | kickoff_window_ended | 1 |
+| reserved_state | 1 |
