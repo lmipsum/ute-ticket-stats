@@ -397,3 +397,4 @@ time_utc,schema,event,seller,club,club_label,fixture_id,home,away,competition,ve
 2026-11-28T16:38:04Z,1,boost_ended,csakjegyek,mtk,MTK Budapest,mtk-budapest-ujpest-fc-2026-11-28-2000,MTK,Újpest FC,OTP Bank Liga,Új Hidegkuti Nándor Stadion,2026-11-28T15:45:00Z,-0.04,,expired,,,match boost 2026-11-28T15:39:02Z - 2026-11-28T16:38:00Z
 2026-11-29T03:19:30Z,1,unlisted,csakjegyek,vasas,Vasas FC,vasas-fc-budapest-honved-fc-2026-11-28-1330,,,,,,,,,,,
 2026-11-29T15:04:18Z,1,unlisted,csakjegyek,mtk,MTK Budapest,mtk-budapest-ujpest-fc-2026-11-28-2000,,,,,,,,,,,
+2026-11-30T10:46:08Z,1,listed,csakjegyek,szpari,Nyíregyháza Spartacus FC,nyiregyhaza-spartacus-fc-mtk-budapest-fc-2026-12-05-1915,Nyíregyháza Spartacus FC,MTK Budapest FC,OTP Bank Liga,Városi Stadion,2026-12-05T18:15:00Z,5.31,,,,,
