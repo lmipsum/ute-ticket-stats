@@ -81,12 +81,18 @@ def table(header, rows):
 
 def sale_openings(rows):
     """When a sale opened: jegymester.hu's sale flag (every listed match of a club),
-    and the watched team's away sectors turning open (every site)."""
-    openings = []
+    and the watched team's away sectors open for the first time (every site),
+    from closed or from blocked: a sector locked before its sale reads blocked.
+    Rows are in time order (load)."""
+    openings, opened = [], set()
     for r in rows:
-        if r["event"] == "sale_started" or (r["event"] == "guest_state" and r.get("state") == "open"
-                                            and r.get("prev_state") in ("", "closed", "None")):
+        if r["event"] == "sale_started":
             openings.append(r)
+        elif r["event"] == "guest_state" and r.get("state") == "open":
+            match = (r.get("club"), r.get("fixture_id"))
+            if match not in opened:
+                opened.add(match)
+                openings.append(r)
     return openings
 
 
@@ -148,8 +154,8 @@ def sell_out_row(opened, gone, seats, last, now):
 def reopenings(rows):
     """Away tickets on sale again after an earlier sale (an extra batch, returned
     tickets): per match, every open after a sell-out or close, with the most free
-    seats seen while open and when they were gone again. A match first seen
-    "blocked" counts as sold out, as in sale_openings."""
+    seats seen while open and when they were gone again. Nothing is sold before
+    the first open, so a match first seen "blocked" opens, as in sale_openings."""
     by_match = defaultdict(list)
     for r in rows:
         if r["event"] in ("guest_state", "guest_baseline", "free_seats"):
@@ -170,7 +176,6 @@ def reopenings(rows):
             elif state in ("blocked", "closed"):
                 if is_open and current and not current["gone"]:
                     current["gone"] = r
-                sold = sold or state == "blocked"
                 is_open = False
     return sorted(result, key=lambda x: x["row"]["t"])
 
