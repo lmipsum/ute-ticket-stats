@@ -7,9 +7,9 @@
 ```mermaid
 xychart-beta
   title "Nyitás a meccs előtt (nap, medián)"
-  x-axis ["MTK", "Szeged-Csanád Grosics Akadémia", "DVSC", "ETO FC"]
+  x-axis ["MTK", "Szeged-Csanád Grosics Akadémia", "DVSC", "Vasas FC", "ETO FC"]
   y-axis "nap"
-  bar [43.4, 23.1, 13.2, 4.2]
+  bar [43.4, 23.1, 13.2, 10.3, 4.2]
 ```
 
 ```mermaid
@@ -17,7 +17,7 @@ xychart-beta
   title "Nyitás órája"
   x-axis ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23"]
   y-axis "db"
-  bar [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0]
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0]
 ```
 
 ```mermaid
@@ -25,7 +25,7 @@ xychart-beta
   title "Nyitás napja"
   x-axis ["H", "K", "Sze", "Cs", "P", "Szo", "V"]
   y-axis "db"
-  bar [1, 2, 0, 0, 1, 0, 0]
+  bar [1, 2, 1, 0, 1, 0, 0]
 ```
 
 | Hazai klub | Nyitások | Medián (nap a meccs előtt) | Legkorábban | Legkésőbb |
@@ -33,6 +33,7 @@ xychart-beta
 | MTK | 1 | 43.4 | 43.4 | 43.4 |
 | Szeged-Csanád Grosics Akadémia | 1 | 23.1 | 23.1 | 23.1 |
 | DVSC | 1 | 13.2 | 13.2 | 13.2 |
+| Vasas FC | 1 | 10.3 | 10.3 | 10.3 |
 | ETO FC | 1 | 4.2 | 4.2 | 4.2 |
 
 ## Újpest idegenben: meddig volt vendégjegy
@@ -58,7 +59,6 @@ A szabad helyek 2026-11-25 előtt a fenntartott szektorok helyeit is tartalmazt�
 | Meccs | Újra kapható (észlelve) | Szabad hely (max) | Újra elfogyott | Órák |
 |---|---|---|---|---|
 | ETO FC – Újpest FC | 2026-10-22 17:00 | 142 | 2026-10-24 14:07 | 45.1 |
-| Vasas FC – Újpest FC | 2026-12-02 12:26 | 692 | – | még kapható / nincs adat |
 
 ## Meccs körüli sűrítés (zárás a kezdéshez képest)
 
