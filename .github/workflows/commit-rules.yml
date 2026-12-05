@@ -1,0 +1,15 @@
+name: commit-rules
+
+# Every commit against the shared lmipsum commit rules at the version
+# .pre-commit-config.yaml pins; the watcher's included.
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  commit-rules:
+    permissions:
+      contents: read
+    uses: lmipsum/.github/.github/workflows/commit-rules.yml@main
