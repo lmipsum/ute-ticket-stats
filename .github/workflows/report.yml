@@ -12,8 +12,7 @@ on:
     - cron: "17 3 * * *"
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: report
@@ -23,8 +22,13 @@ jobs:
   report:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v5
+      # Its credentials push the report.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: # zizmor: ignore[artipacked]
+          persist-credentials: true
       - name: Build the report
         run: python3 report.py
       - name: Commit it
@@ -36,5 +40,5 @@ jobs:
           # The commit rules (.pre-commit-config.yaml): a type and the feed's issue.
           git commit -q -m "docs: the statistics report brought up to date" -m "Refs #2"
           # The watcher may have pushed events meanwhile.
-          for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 5; done
+          for _ in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 5; done
           exit 1
