@@ -123,3 +123,5 @@ time_utc,schema,event,seller,club,club_label,fixture_id,home,away,competition,ve
 2026-12-08T11:13:30Z,1,free_seats,csakjegyek,vasas,Vasas FC,vasas-fc-ujpest-fc-2026-12-12-1930,Vasas FC,Újpest FC,OTP Bank Liga,Illovszky Rudolf Stadion,2026-12-12T18:30:00Z,4.3,,open,,1,
 2026-12-08T12:11:47Z,1,guest_state,csakjegyek,vasas,Vasas FC,vasas-fc-ujpest-fc-2026-12-12-1930,Vasas FC,Újpest FC,OTP Bank Liga,Illovszky Rudolf Stadion,2026-12-12T18:30:00Z,4.26,,blocked,open,0,
 2026-12-08T12:41:52Z,1,notified,csakjegyek,vasas,Vasas FC,vasas-fc-ujpest-fc-2026-12-12-1930,Vasas FC,Újpest FC,OTP Bank Liga,Illovszky Rudolf Stadion,2026-12-12T18:30:00Z,4.24,,blocked,,,guest_soldout
+2026-12-08T13:15:27Z,1,guest_state,csakjegyek,vasas,Vasas FC,vasas-fc-ujpest-fc-2026-12-12-1930,Vasas FC,Újpest FC,OTP Bank Liga,Illovszky Rudolf Stadion,2026-12-12T18:30:00Z,4.22,,open,blocked,1,
+2026-12-08T13:15:27Z,1,notified,csakjegyek,vasas,Vasas FC,vasas-fc-ujpest-fc-2026-12-12-1930,Vasas FC,Újpest FC,OTP Bank Liga,Illovszky Rudolf Stadion,2026-12-12T18:30:00Z,4.22,,open,,,guest_reopen
