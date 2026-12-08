@@ -127,3 +127,4 @@ time_utc,schema,event,seller,club,club_label,fixture_id,home,away,competition,ve
 2026-12-08T13:15:27Z,1,notified,csakjegyek,vasas,Vasas FC,vasas-fc-ujpest-fc-2026-12-12-1930,Vasas FC,Újpest FC,OTP Bank Liga,Illovszky Rudolf Stadion,2026-12-12T18:30:00Z,4.22,,open,,,guest_reopen
 2026-12-08T15:17:42Z,1,guest_state,csakjegyek,vasas,Vasas FC,vasas-fc-ujpest-fc-2026-12-12-1930,Vasas FC,Újpest FC,OTP Bank Liga,Illovszky Rudolf Stadion,2026-12-12T18:30:00Z,4.13,,blocked,open,0,
 2026-12-08T15:47:43Z,1,notified,csakjegyek,vasas,Vasas FC,vasas-fc-ujpest-fc-2026-12-12-1930,Vasas FC,Újpest FC,OTP Bank Liga,Illovszky Rudolf Stadion,2026-12-12T18:30:00Z,4.11,,blocked,,,guest_soldout
+2026-12-08T19:29:51Z,1,listed,csakjegyek,honved,Kispest–Honvéd FC,kispest-honved-fc-eto-fc-2026-12-20-1300,Kispest–Honvéd FC,ETO FC,OTP Bank Liga,Bozsik Aréna,2026-12-20T12:00:00Z,11.69,,,,,
