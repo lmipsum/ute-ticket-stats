@@ -1,6 +1,6 @@
 # UTE jegystatisztika
 
-790 esemény, 2026-10-06 – 2026-12-11 10:55 (Budapest idő). Nyers adatok: `events/ÉÉÉÉ-HH.csv`.
+791 esemény, 2026-10-06 – 2026-12-12 16:30 (Budapest idő). Nyers adatok: `events/ÉÉÉÉ-HH.csv`.
 
 ## Mikor nyit a jegyárusítás
 
@@ -67,6 +67,7 @@ A szabad helyek 2026-11-25 előtt a fenntartott szektorok helyeit is tartalmazt�
 |---|---|---|---|---|---|
 | DVSC – Újpest FC | 2026-11-08 15:30 | 12:30–15:45 (5 min) | open | nincs | open |
 | MTK – Újpest FC | 2026-11-28 16:45 | 13:45–17:00 (5 min) | blocked | nincs | blocked |
+| Vasas FC – Újpest FC | 2026-12-12 19:30 | 16:30–19:45 (5 min) | blocked | nincs | fut |
 
 ## Gyorsítások
 
@@ -88,7 +89,7 @@ A szabad helyek 2026-11-25 előtt a fenntartott szektorok helyeit is tartalmazt�
 | boost_started | 9 |
 | boost_ended | 8 |
 | guest_baseline | 3 |
-| kickoff_window_started | 2 |
+| kickoff_window_started | 3 |
 | kickoff_window_ended | 2 |
 | reserved_state | 2 |
 | boost_cancelled | 1 |
