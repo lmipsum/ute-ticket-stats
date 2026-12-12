@@ -131,3 +131,4 @@ time_utc,schema,event,seller,club,club_label,fixture_id,home,away,competition,ve
 2026-12-09T06:30:02Z,1,listed,jegymester,jegymester-3017,Újpest FC,743086-74003244-2026-12-19-1830,Újpest FC,Ferencvárosi TC,OTP Bank Liga,Szusza Ferenc Stadion,2026-12-19T17:30:00Z,10.46,True,,,,
 2026-12-09T11:41:07Z,1,free_seats,csakjegyek,vasas,Vasas FC,vasas-fc-ujpest-fc-2026-12-12-1930,Vasas FC,Újpest FC,OTP Bank Liga,Illovszky Rudolf Stadion,2026-12-12T18:30:00Z,3.28,,blocked,,0,
 2026-12-11T09:55:31Z,1,listed,csakjegyek,szpari,Nyíregyháza Spartacus FC,nyiregyhaza-spartacus-fc-vasas-fc-2026-12-19-1330,Nyíregyháza Spartacus FC,Vasas FC,OTP Bank Liga,Városi Stadion,2026-12-19T12:30:00Z,8.11,,,,,
+2026-12-12T15:30:00Z,1,kickoff_window_started,csakjegyek,vasas,Vasas FC,vasas-fc-ujpest-fc-2026-12-12-1930,Vasas FC,Újpest FC,OTP Bank Liga,Illovszky Rudolf Stadion,2026-12-12T18:30:00Z,0.12,,blocked,,,2026-12-12T15:30:00Z - 2026-12-12T18:45:00Z every 5 min
