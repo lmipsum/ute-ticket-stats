@@ -134,3 +134,4 @@ time_utc,schema,event,seller,club,club_label,fixture_id,home,away,competition,ve
 2026-12-12T15:30:00Z,1,kickoff_window_started,csakjegyek,vasas,Vasas FC,vasas-fc-ujpest-fc-2026-12-12-1930,Vasas FC,Újpest FC,OTP Bank Liga,Illovszky Rudolf Stadion,2026-12-12T18:30:00Z,0.12,,blocked,,,2026-12-12T15:30:00Z - 2026-12-12T18:45:00Z every 5 min
 2026-12-12T17:04:32Z,1,guest_state,csakjegyek,vasas,Vasas FC,vasas-fc-ujpest-fc-2026-12-12-1930,Vasas FC,Újpest FC,OTP Bank Liga,Illovszky Rudolf Stadion,2026-12-12T18:30:00Z,0.06,,closed,blocked,0,
 2026-12-12T18:45:04Z,1,kickoff_window_ended,csakjegyek,vasas,Vasas FC,vasas-fc-ujpest-fc-2026-12-12-1930,Vasas FC,Újpest FC,OTP Bank Liga,Illovszky Rudolf Stadion,2026-12-12T18:30:00Z,-0.01,,closed,,,2026-12-12T15:30:00Z - 2026-12-12T18:45:00Z every 5 min
+2026-12-12T19:50:46Z,1,unlisted,csakjegyek,paks,Paksi FC,paksi-fc-nyiregyhaza-spartacus-fc-2026-12-12-1430,,,,,,,,,,,
