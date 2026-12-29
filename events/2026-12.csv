@@ -143,3 +143,9 @@ time_utc,schema,event,seller,club,club_label,fixture_id,home,away,competition,ve
 2026-12-20T17:17:15Z,1,unlisted,dvsc,dvsc,DVSC,39f05105-c5ea-4abc-bb70-1a5b28463794-2026-12-19-1600,,,,,,,,,,,
 2026-12-20T20:53:30Z,1,unlisted,csakjegyek,honved,Kispest–Honvéd FC,kispest-honved-fc-eto-fc-2026-12-20-1300,,,,,,,,,,,
 2026-12-20T23:58:03Z,1,unlisted,ztefc,ztefc,ZTE FC,189-2026-12-20-1730,,,,,,,,,,,
+2026-12-29T23:07:52Z,1,listed,ztefc,ztefc,ZTE FC,196-2027-01-30-1900,ZTE FC,Újpest FC,OTP Bank Liga,ZTE Aréna,2027-01-30T18:00:00Z,31.79,,,,,
+2026-12-29T23:07:52Z,1,listed,ztefc,ztefc,ZTE FC,197-2027-02-06-1330,Nyíregyháza Spartacus FC,ZTE FC,OTP Bank Liga,Idegenbeli,2027-02-06T12:30:00Z,38.56,,,,,
+2026-12-29T23:07:52Z,1,listed,ztefc,ztefc,ZTE FC,207-2027-02-10-1900,Paksi FC,ZTE FC,MOL Magyar Kupa,Idegenbeli,2027-02-10T18:00:00Z,42.79,,,,,
+2026-12-29T23:07:52Z,1,listed,ztefc,ztefc,ZTE FC,198-2027-02-13-1600,ZTE FC,DVSC,OTP Bank Liga,ZTE Aréna,2027-02-13T15:00:00Z,45.66,,,,,
+2026-12-29T23:07:56Z,1,guest_state,ztefc,ztefc,ZTE FC,196-2027-01-30-1900,ZTE FC,Újpest FC,OTP Bank Liga,ZTE Aréna,2027-01-30T18:00:00Z,31.79,,open,,,
+2026-12-29T23:07:57Z,1,notified,ztefc,ztefc,ZTE FC,196-2027-01-30-1900,ZTE FC,Újpest FC,OTP Bank Liga,ZTE Aréna,2027-01-30T18:00:00Z,31.79,,open,,,new
