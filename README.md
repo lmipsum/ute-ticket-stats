@@ -1,15 +1,15 @@
 # UTE jegystatisztika
 
-802 esemény, 2026-10-06 – 2026-12-21 00:58 (Budapest idő). Nyers adatok: `events/ÉÉÉÉ-HH.csv`.
+808 esemény, 2026-10-06 – 2026-12-30 00:07 (Budapest idő). Nyers adatok: `events/ÉÉÉÉ-HH.csv`.
 
 ## Mikor nyit a jegyárusítás
 
 ```mermaid
 xychart-beta
   title "Nyitás a meccs előtt (nap, medián)"
-  x-axis ["MTK", "Szeged-Csanád Grosics Akadémia", "DVSC", "Vasas FC", "ETO FC"]
+  x-axis ["MTK", "ZTE FC", "Szeged-Csanád Grosics Akadémia", "DVSC", "Vasas FC", "ETO FC"]
   y-axis "nap"
-  bar [43.4, 23.1, 13.2, 10.3, 4.2]
+  bar [43.4, 31.8, 23.1, 13.2, 10.3, 4.2]
 ```
 
 ```mermaid
@@ -17,7 +17,7 @@ xychart-beta
   title "Nyitás órája"
   x-axis ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23"]
   y-axis "db"
-  bar [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0]
+  bar [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0]
 ```
 
 ```mermaid
@@ -25,12 +25,13 @@ xychart-beta
   title "Nyitás napja"
   x-axis ["H", "K", "Sze", "Cs", "P", "Szo", "V"]
   y-axis "db"
-  bar [1, 2, 1, 0, 1, 0, 0]
+  bar [1, 2, 2, 0, 1, 0, 0]
 ```
 
 | Hazai klub | Nyitások | Medián (nap a meccs előtt) | Legkorábban | Legkésőbb |
 |---|---|---|---|---|
 | MTK | 1 | 43.4 | 43.4 | 43.4 |
+| ZTE FC | 1 | 31.8 | 31.8 | 31.8 |
 | Szeged-Csanád Grosics Akadémia | 1 | 23.1 | 23.1 | 23.1 |
 | DVSC | 1 | 13.2 | 13.2 | 13.2 |
 | Vasas FC | 1 | 10.3 | 10.3 | 10.3 |
@@ -45,6 +46,7 @@ xychart-beta
 | ETO FC – Újpest FC | 2026-10-20 12:11 | 2026-10-21 20:20 | 32.2 | 0 |
 | DVSC – Újpest FC | 2026-10-26 11:04 | nem fogyott el: a meccs kezdetén zárult (861 hely maradt) | – | 1409 |
 | Vasas FC – Újpest FC | 2026-12-02 12:26 | 2026-12-08 13:11 | 144.7 | 692 |
+| ZTE FC – Újpest FC | 2026-12-30 00:07 | – | még kapható / nincs adat | – |
 
 A szabad helyek 2026-11-25 előtt a fenntartott szektorok helyeit is tartalmazták.
 
@@ -82,10 +84,10 @@ A szabad helyek 2026-11-25 előtt a fenntartott szektorok helyeit is tartalmazt�
 |---|---|
 | free_seats | 644 |
 | unlisted | 50 |
-| listed | 31 |
+| listed | 35 |
 | observed | 23 |
-| guest_state | 15 |
-| notified | 10 |
+| guest_state | 16 |
+| notified | 11 |
 | boost_started | 9 |
 | boost_ended | 8 |
 | guest_baseline | 3 |
