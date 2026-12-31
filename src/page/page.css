@@ -135,6 +135,7 @@ h2 {
   height: 130px;
   align-items: end;
 }
+/* The label has its own row, so a full-height bar cannot push it out of line. */
 .col {
   height: 100%;
   display: grid;

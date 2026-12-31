@@ -136,9 +136,10 @@ export interface WindowChange {
 export interface KickoffWindow {
   match: string;
   kickoff: string | null;
-  /** Its local start and end, HH:MM, and how often it checked ("5 min"; "" when not said). */
+  /** Its local start and end, HH:MM. */
   from: string;
   to: string;
+  /** How often it checked, e.g. "5 min"; "" when the event does not say. */
   every: string;
   startState: string;
   changes: WindowChange[];

@@ -25,6 +25,7 @@ export function windowStates(w: KickoffWindow, t: Texts): string {
   return `${state(w.startState || "–")} → ${changes.join(", ") || t.windows.noChange} → ${end}`;
 }
 
+/** A table; `numeric` lists the columns aligned right as numbers. */
 export function table(head: string[], rows: unknown[][], numeric: number[] = []): Markup {
   const cls = (i: number) => raw(numeric.includes(i) ? ' class="n"' : "");
   return html`<div class="scroll"><table><thead><tr>${head.map((h, i) => html`<th${cls(i)}>${h}</th>`)}</tr></thead><tbody>${rows.map(

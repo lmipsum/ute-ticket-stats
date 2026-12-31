@@ -4,7 +4,6 @@ import { LANGUAGES, type Language } from "./texts.ts";
 import { TIME_ZONE } from "./time.ts";
 
 export interface Config {
-  /** The page's title. */
   title: string;
   /** The team whose matches the events are about. */
   team: string;

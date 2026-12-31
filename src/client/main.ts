@@ -59,17 +59,20 @@ function renderSeats(i: number): void {
   const t0 = first[0] as number;
   const t1 = Math.max((pts.at(-1) as number[])[0] as number, k ?? 0);
   const max = Math.max(...pts.map((p) => p[1] as number), 1);
+  // In pixels: the width it gets, the height, the gutter for the seat axis, the baseline, the
+  // room kept above and right of the line.
   const W = box.clientWidth || 700;
   const H = 220;
   const L = 40;
   const B = 190;
-  const x = (t: number) => L + ((W - L - 10) * (t - t0)) / Math.max(t1 - t0, 1);
-  const y = (v: number) => B - ((B - 10) * v) / max;
+  const PAD = 10;
+  const x = (t: number) => L + ((W - L - PAD) * (t - t0)) / Math.max(t1 - t0, 1);
+  const y = (v: number) => B - ((B - PAD) * v) / max;
   const day = (t: number) => `${new Date(t).toISOString().slice(5, 10).replace("-", ".")}.`;
   let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(sale.match)}">`;
   for (let n = 0; n <= 4; n++) {
     const v = Math.round((max * n) / 4);
-    s += `<line class="gridline" x1="${L}" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+    s += `<line class="gridline" x1="${L}" x2="${W - PAD}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
   }
   for (let n = 0; n <= 3; n++) {
     const t = t0 + ((t1 - t0) * n) / 3;
@@ -79,9 +82,9 @@ function renderSeats(i: number): void {
   for (const [t, v] of pts.slice(1)) d += `H${x(t as number)}V${y(v as number)}`;
   s += `<path class="line" d="${d}"/>`;
   if (k)
-    s += `<line class="kick" x1="${x(k)}" x2="${x(k)}" y1="10" y2="${B}"/><text x="${x(k) - 4}" y="20" text-anchor="end">${esc(T.kickoff)}</text>`;
-  s += `<line id="cross" class="axis" y1="10" y2="${B}" style="display:none"/><circle id="dot" r="4" style="display:none"/>`;
-  s += `<rect id="hit" x="${L}" y="0" width="${W - L - 10}" height="${B}" fill="transparent"/></svg>`;
+    s += `<line class="kick" x1="${x(k)}" x2="${x(k)}" y1="${PAD}" y2="${B}"/><text x="${x(k) - 4}" y="20" text-anchor="end">${esc(T.kickoff)}</text>`;
+  s += `<line id="cross" class="axis" y1="${PAD}" y2="${B}" style="display:none"/><circle id="dot" r="4" style="display:none"/>`;
+  s += `<rect id="hit" x="${L}" y="0" width="${W - L - PAD}" height="${B}" fill="transparent"/></svg>`;
   box.innerHTML = s;
   const svg = box.querySelector("svg") as SVGSVGElement;
   const cross = $("cross") as unknown as SVGLineElement;
@@ -89,7 +92,7 @@ function renderSeats(i: number): void {
   const hit = $("hit") as unknown as SVGRectElement;
   hit.addEventListener("mousemove", (e) => {
     const r = svg.getBoundingClientRect();
-    const t = t0 + ((t1 - t0) * (((e.clientX - r.left) * W) / r.width - L)) / (W - L - 10);
+    const t = t0 + ((t1 - t0) * (((e.clientX - r.left) * W) / r.width - L)) / (W - L - PAD);
     let p = first;
     for (const q of pts) if ((q[0] as number) <= t) p = q;
     const cx = String(x(Math.min(Math.max(t, t0), t1)));

@@ -13,6 +13,7 @@ import {
 import { type EventRow, num } from "./events.ts";
 import { localParts, roundHalfEven, stamp, TIME_ZONE } from "./time.ts";
 
+/** sold: gone before kickoff; kickoff: closed with the match; nodata: never seen gone; open: on sale now. */
 export type SaleStatus = "sold" | "kickoff" | "nodata" | "open";
 
 export interface SaleView {
@@ -20,8 +21,11 @@ export interface SaleView {
   competition: string;
   kickoff: string | null;
   opened: string | null;
+  /** When the tickets were gone (local time); null unless sold out. */
   gone: string | null;
+  /** From the first open to sold out. */
   hours: number | null;
+  /** The most, and the last, free seats seen during this sale. */
   max: number | null;
   last: number | null;
   status: SaleStatus;
@@ -30,10 +34,14 @@ export interface SaleView {
 }
 
 export interface Opening {
+  /** The home club, which opens the sale. */
   club: string;
   match: string;
+  /** When the opening was seen (local time). */
   at: string | null;
+  /** How many days before kickoff. */
   days: number | null;
+  /** Its local hour, and its weekday with 0 for Monday. */
   hour: number;
   weekday: number;
 }
