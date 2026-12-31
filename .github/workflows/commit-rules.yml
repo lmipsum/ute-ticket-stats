@@ -1,10 +1,12 @@
 name: commit-rules
 
 # Every commit against the shared lmipsum commit rules at the version
-# .pre-commit-config.yaml pins; the watcher's included.
+# .pre-commit-config.yaml pins. The watcher's event-only pushes are left out:
+# their messages are fixed, and they are most of the pushes.
 on:
   push:
     branches: [main]
+    paths-ignore: ["events/**"]
 
 permissions: {}
 

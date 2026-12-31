@@ -1,9 +1,10 @@
 name: label-sync
 
-# The shared labels (lmipsum/.github labels.yml), synced on each push to main.
+# The shared labels (lmipsum/.github labels.yml), synced monthly or by hand:
+# they live in another repository, so a push here does not change them.
 on:
-  push:
-    branches: [main]
+  schedule:
+    - cron: "29 4 1 * *"
   workflow_dispatch:
 
 permissions: {}

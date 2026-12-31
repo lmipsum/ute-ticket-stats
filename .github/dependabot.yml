@@ -1,11 +1,11 @@
 version: 2
 
-# Weekly grouped updates of the workflows' actions and the commit-rules hook.
+# Monthly grouped updates of the workflows' actions and the commit-rules hook.
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
     cooldown:
       default-days: 7
     commit-message:
@@ -17,7 +17,7 @@ updates:
   - package-ecosystem: "pre-commit"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
     cooldown:
       default-days: 7
     commit-message:
