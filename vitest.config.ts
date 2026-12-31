@@ -10,7 +10,7 @@ export default defineConfig({
       exclude: ["src/client/**", "src/build.ts"],
       reporter: ["text-summary", "text"],
       // Below the floor fails: raise it as coverage grows, never lower it.
-      thresholds: { statements: 98, branches: 78, functions: 100, lines: 99 },
+      thresholds: { statements: 98, branches: 82, functions: 100, lines: 99 },
     },
   },
 });
