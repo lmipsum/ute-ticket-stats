@@ -3,6 +3,20 @@
 Az Újpest FC idegenbeli meccseinek jegyárusítása számokban: mikor nyit az árusítás, meddig kapható
 vendégjegy, mikor nyílik újra.
 
+## Beállítás
+
+`stats.yml`:
+
+| Kulcs       | Alapérték         | Jelentés                                  |
+| ----------- | ----------------- | ----------------------------------------- |
+| `team`      |                   | a csapat, amelynek a meccseiről szól      |
+| `title`     | a `team`          | az oldal címe                             |
+| `time_zone` | `Europe/Budapest` | az oldal időinek időzónája (IANA)         |
+| `language`  | `hu`              | az oldal nyelve: `hu` vagy `en`           |
+| `color`     | `#0969da`         | az ábrák és a kiemelések színe, `#rrggbb` |
+
+Az oldal csak azokat a szakaszokat mutatja, amelyekhez van esemény.
+
 ## Adatok
 
 Havonta egy fájl: `events/ÉÉÉÉ-HH.csv` (UTF-8, fejléccel). Egy sor egy esemény:

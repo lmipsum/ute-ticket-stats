@@ -1,3 +1,4 @@
+/* --team comes from stats.yml; dark mode lightens it, so it reads on the dark background. */
 :root {
   color-scheme: light dark;
   --bg: #fff;
@@ -5,7 +6,7 @@
   --muted: #656d76;
   --line: #d0d7de;
   --soft: #f6f8fa;
-  --accent: #0969da;
+  --accent: var(--team);
   --grid: #eaeef2;
 }
 @media (prefers-color-scheme: dark) {
@@ -15,7 +16,7 @@
     --muted: #8d96a0;
     --line: #30363d;
     --soft: #161b22;
-    --accent: #4c9aff;
+    --accent: color-mix(in oklch, var(--team), white 40%);
     --grid: #21262d;
   }
 }

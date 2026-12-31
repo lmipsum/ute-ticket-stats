@@ -1,27 +1,43 @@
-/** The time zone the page shows its times in. */
+/** The time zone of a configuration that names none. */
 export const TIME_ZONE = "Europe/Budapest";
 
-const PARTS = new Intl.DateTimeFormat("en-GB", {
-  timeZone: TIME_ZONE,
-  hourCycle: "h23",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  weekday: "short",
-});
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function formatter(zone: string): Intl.DateTimeFormat {
+  let f = formatters.get(zone);
+  if (!f) {
+    f = new Intl.DateTimeFormat("en-GB", {
+      timeZone: zone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      weekday: "short",
+    });
+    formatters.set(zone, f);
+  }
+  return f;
+}
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-/** The wall-clock parts of an instant in the page's time zone; weekday 0 is Monday. */
-export function localParts(t: Date): {
+/** The wall-clock parts of an instant in `zone`; weekday 0 is Monday. */
+export function localParts(
+  t: Date,
+  zone = TIME_ZONE,
+): {
   date: string;
   time: string;
   hour: number;
   weekday: number;
 } {
-  const p = Object.fromEntries(PARTS.formatToParts(t).map((x) => [x.type, x.value]));
+  const p = Object.fromEntries(
+    formatter(zone)
+      .formatToParts(t)
+      .map((x) => [x.type, x.value]),
+  );
   return {
     date: `${p.year}-${p.month}-${p.day}`,
     time: `${p.hour}:${p.minute}`,
@@ -31,9 +47,9 @@ export function localParts(t: Date): {
 }
 
 /** An instant as the page shows it: local wall clock to the minute, "YYYY-MM-DDTHH:MM". */
-export function stamp(t: Date | null): string | null {
+export function stamp(t: Date | null, zone = TIME_ZONE): string | null {
   if (!t) return null;
-  const { date, time } = localParts(t);
+  const { date, time } = localParts(t, zone);
   return `${date}T${time}`;
 }
 

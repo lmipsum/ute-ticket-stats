@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { kickoffWindows, reopenings, saleEndedAtKickoff, sellOuts } from "../src/aggregate.ts";
+import { type Config, type ConfigError, loadConfig, parseConfig } from "../src/config.ts";
 import { pageData } from "../src/data.ts";
 import { type EventRow, num, orderEvents, parseEvents } from "../src/events.ts";
 import { escapeHtml, html, raw } from "../src/html.ts";
 import { renderPage, scriptJson } from "../src/page.ts";
-import { clientData, renderBody, shown, table, verdict } from "../src/render.ts";
+import { clientData, renderBody, shown, table, verdict, windowStates } from "../src/render.ts";
+import { TEXTS } from "../src/texts.ts";
 import { localParts, parseUtc, roundHalfEven, stamp } from "../src/time.ts";
 
 const HEADER =
@@ -87,16 +89,73 @@ describe("aggregations", () => {
   });
 
   it("lists the changes inside a kickoff window relative to kickoff", () => {
-    expect(kickoffWindows(rows)).toEqual([
-      {
-        match: "Home – Away FC",
-        kickoff: "2026-11-10 19:00",
-        window: "18:00–21:00 (5 min)",
-        start: "open",
-        changes: "18:20 open→closed (-40 perc)",
-        end: "closed",
-      },
+    const [w] = kickoffWindows(rows);
+    expect(w).toEqual({
+      match: "Home – Away FC",
+      kickoff: "2026-11-10T19:00",
+      from: "18:00",
+      to: "21:00",
+      every: "5 min",
+      startState: "open",
+      changes: [{ at: "18:20", from: "open", to: "closed", minutes: -40 }],
+      endState: "closed",
+    });
+    expect(windowStates(w as NonNullable<typeof w>, TEXTS.hu)).toBe(
+      "kapható → 18:20 kapható→zárva (-40 perc) → zárva",
+    );
+    expect(windowStates({ ...(w as NonNullable<typeof w>), changes: [], endState: null }, TEXTS.en)).toBe(
+      "on sale → no change → running",
+    );
+  });
+});
+
+const CONFIG: Config = {
+  title: "Stats",
+  team: "Away FC",
+  timeZone: "Europe/Budapest",
+  language: "hu",
+  color: "#623A96",
+};
+
+describe("config", () => {
+  it("reads the settings, with the defaults", () => {
+    expect(parseConfig("team: Away FC\n")).toEqual({
+      title: "Away FC",
+      team: "Away FC",
+      timeZone: "Europe/Budapest",
+      language: "hu",
+      color: "#0969da",
+    });
+    expect(parseConfig("team: X\ntitle: T\ntime_zone: Europe/London\nlanguage: en\n")).toMatchObject({
+      title: "T",
+      timeZone: "Europe/London",
+      language: "en",
+    });
+  });
+
+  it("reads the repository's own stats.yml", async () => {
+    expect(await loadConfig()).toMatchObject({ team: "Újpest FC", language: "hu" });
+  });
+
+  it("lists every problem", () => {
+    const problems = (text: string) => {
+      try {
+        parseConfig(text);
+      } catch (e) {
+        return (e as ConfigError).problems;
+      }
+      return [];
+    };
+    expect(problems("title: ''\ntime_zone: Mars/Base\nlanguage: de\ncolour: red\ncolor: purple\n")).toEqual([
+      'unknown key "colour"',
+      "team: expected a non-empty text",
+      "time_zone: expected an IANA time zone, e.g. Europe/Budapest",
+      "language: one of hu, en",
+      "title: expected a non-empty text",
+      "color: expected #rrggbb",
     ]);
+    expect(problems("- a\n")).toEqual(["expected a mapping"]);
+    expect(problems("a: [")[0]).toMatch(/^not valid YAML/);
   });
 });
 
@@ -112,23 +171,29 @@ describe("page", () => {
 
   it("renders an empty page without data", async () => {
     const data = pageData([], new Date("2026-12-31T12:00:00Z"));
-    const body = renderBody(data).text;
-    expect(body).toContain("Még nincs esemény.");
-    expect(table(["A"], []).text).toContain("Még nincs adat.");
-    expect(clientData(data)).toEqual({ away: [], events: [] });
+    const body = renderBody(data, CONFIG).text;
+    expect(body).toContain("Away FC · Még nincs esemény.");
+    // A section without rows is left out, its heading too.
+    expect(body).not.toContain("<h2>");
+    expect(table(["A"], [[null]]).text).toContain("<td>–</td>");
+    expect(clientData(data, CONFIG)).toMatchObject({ away: [], events: [] });
     expect(shown(null)).toBe("–");
-    const page = await renderPage(data, "void 0");
+    const page = await renderPage(data, { ...CONFIG, title: "<Stats>", language: "en" }, "void 0");
+    expect(page).toContain('<html lang="en">');
+    expect(page).toContain("<style>:root{--team:#623A96}");
+    expect(page).toContain("<title>&#60;Stats&#62;</title>");
     expect(page).toContain("<script>void 0</script>");
     expect(page).not.toMatch(/\{\{\w+\}\}/);
   });
 
   it("names every sale outcome", () => {
     const sale = { status: "sold", hours: 3, last: null } as Parameters<typeof verdict>[0];
-    expect(verdict(sale).text).toBe("elfogyott 3 óra alatt");
-    expect(verdict({ ...sale, status: "kickoff", last: 5 }).text).toBe("kezdéskor zárult, 5 hely maradt");
-    expect(verdict({ ...sale, status: "kickoff", last: 0 }).text).toBe("kezdéskor zárult");
-    expect(verdict({ ...sale, status: "open" })).toEqual({ text: "kapható", open: true });
-    expect(verdict({ ...sale, status: "nodata" }).text).toBe("nincs adat");
+    const hu = TEXTS.hu;
+    expect(verdict(sale, hu).text).toBe("elfogyott 3 óra alatt");
+    expect(verdict({ ...sale, status: "kickoff", last: 5 }, hu).text).toBe("kezdéskor zárult, 5 hely maradt");
+    expect(verdict({ ...sale, status: "kickoff", last: 0 }, hu).text).toBe("kezdéskor zárult");
+    expect(verdict({ ...sale, status: "open" }, hu)).toEqual({ text: "kapható", open: true });
+    expect(verdict({ ...sale, status: "nodata" }, TEXTS.en).text).toBe("no data");
   });
 });
 
@@ -137,7 +202,11 @@ describe("whole page", () => {
     const { loadEvents } = await import("../src/events.ts");
     const { clientScript } = await import("../src/page.ts");
     const data = pageData(await loadEvents("test/fixtures/events"), new Date("2026-12-31T12:00:00Z"));
-    const page = await renderPage(data, await clientScript());
+    const page = await renderPage(
+      data,
+      { ...CONFIG, title: "UTE jegystatisztika", team: "Újpest FC" },
+      await clientScript(),
+    );
     for (const text of [
       "808 esemény",
       "Nyitás a meccs előtt",
@@ -146,10 +215,14 @@ describe("whole page", () => {
       "kezdéskor zárult, 68 hely maradt",
       "Fenntartott szektorok",
       "lezárva → 18:04",
+      "Újpest FC · 808 esemény",
       'id="data"',
     ])
       expect(page).toContain(text);
     expect(page).not.toMatch(/\{\{\w+\}\}/);
     expect(page.length).toBeLessThan(150_000);
+    const english = renderBody(data, { ...CONFIG, language: "en" }).text;
+    for (const text of ["When ticket sales open", "sold out in 972 h", "808 events", "Budapest time"])
+      expect(english).toContain(text);
   });
 });

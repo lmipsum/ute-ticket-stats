@@ -5,32 +5,19 @@ type Point = [string | null, number];
 interface ClientData {
   away: { match: string; kickoff: string | null; series: Point[] }[];
   events: [string | null, string, string, string, string, string][];
+  texts: {
+    events: Record<string, string>;
+    states: Record<string, string>;
+    allEvents: string;
+    allSellers: string;
+    seats: string;
+    listInfo: string;
+    seatTitle: string;
+    noSeats: string;
+    kickoff: string;
+  };
 }
 
-const EVENT_NAMES: Record<string, string> = {
-  free_seats: "Szabad helyek",
-  guest_state: "Vendégszektor állapota",
-  listed: "Új meccs a listán",
-  unlisted: "Lekerült a listáról",
-  observed: "Észlelve",
-  notified: "Értesítés",
-  boost_started: "Gyorsítás indult",
-  boost_ended: "Gyorsítás vége",
-  boost_cancelled: "Gyorsítás törölve",
-  guest_baseline: "Kezdőállapot",
-  kickoff_window_started: "Meccs körüli sűrítés indult",
-  kickoff_window_ended: "Meccs körüli sűrítés vége",
-  reserved_state: "Fenntartott szektor állapota",
-  reserved_free_seats: "Fenntartott szabad helyek",
-  sale_started: "Árusítás indult",
-};
-const STATES: Record<string, string> = {
-  open: "kapható",
-  blocked: "lezárva",
-  closed: "zárva",
-  expired: "lejárt",
-  on_sale: "árusítás",
-};
 const PAGE_SIZE = 25;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -40,6 +27,10 @@ const shown = (t: string | null) => (t ? t.replace("T", " ") : "–");
 const ms = (t: string) => Date.parse(`${t}:00Z`);
 
 const data = JSON.parse($("data").textContent ?? "{}") as ClientData;
+const T = data.texts;
+/** A text with its "{name}" places filled. */
+const fill = (text: string, values: Record<string, string | number>) =>
+  text.replace(/\{(\w+)\}/g, (slot, name: string) => String(values[name] ?? slot));
 const tip = $("tip");
 
 function showTip(e: MouseEvent, text: string): void {
@@ -62,12 +53,12 @@ document.addEventListener("mousemove", (e) => {
 function renderSeats(i: number): void {
   const sale = data.away[i];
   const box = $("seats");
-  $("seatTitle").textContent = sale ? `Szabad vendéghelyek – ${sale.match}` : "Szabad vendéghelyek";
+  $("seatTitle").textContent = sale ? `${T.seatTitle} – ${sale.match}` : T.seatTitle;
   const pts = (sale?.series ?? [])
     .filter((p): p is [string, number] => p[0] !== null)
     .map(([t, v]) => [ms(t), v]);
   if (!sale || !pts.length) {
-    box.innerHTML = '<p class="muted">Ehhez a meccshez még nincs helyszám.</p>';
+    box.innerHTML = `<p class="muted">${esc(T.noSeats)}</p>`;
     return;
   }
   const first = pts[0] as number[];
@@ -95,7 +86,7 @@ function renderSeats(i: number): void {
   for (const [t, v] of pts.slice(1)) d += `H${x(t as number)}V${y(v as number)}`;
   s += `<path class="line" d="${d}"/>`;
   if (k)
-    s += `<line class="kick" x1="${x(k)}" x2="${x(k)}" y1="10" y2="${B}"/><text x="${x(k) - 4}" y="20" text-anchor="end">kezdés</text>`;
+    s += `<line class="kick" x1="${x(k)}" x2="${x(k)}" y1="10" y2="${B}"/><text x="${x(k) - 4}" y="20" text-anchor="end">${esc(T.kickoff)}</text>`;
   s += `<line id="cross" class="axis" y1="10" y2="${B}" style="display:none"/><circle id="dot" r="4" style="display:none"/>`;
   s += `<rect id="hit" x="${L}" y="0" width="${W - L - 10}" height="${B}" fill="transparent"/></svg>`;
   box.innerHTML = s;
@@ -115,7 +106,7 @@ function renderSeats(i: number): void {
     dot.setAttribute("cx", cx);
     dot.setAttribute("cy", String(y(p[1] as number)));
     dot.style.display = "";
-    showTip(e, `${shown(new Date(t).toISOString().slice(0, 16))} · ${p[1]} szabad hely`);
+    showTip(e, `${shown(new Date(t).toISOString().slice(0, 16))} · ${fill(T.seats, { n: p[1] as number })}`);
   });
   hit.addEventListener("mouseleave", () => {
     hideTip();
@@ -138,52 +129,54 @@ for (const li of sales) li.addEventListener("click", () => choose(Number(li.data
 if (sales.length) choose(chosen);
 addEventListener("resize", () => sales.length && renderSeats(chosen));
 
-/** The event list: newest first, filtered, PAGE_SIZE a page. */
-const fEvent = $<HTMLSelectElement>("fEvent");
-const fSeller = $<HTMLSelectElement>("fSeller");
-const fText = $<HTMLInputElement>("fText");
-const options = (all: string, values: string[], names: Record<string, string> = {}) =>
-  `<option value="">${all}</option>${values.map((v) => `<option value="${esc(v)}">${esc(names[v] ?? v)}</option>`).join("")}`;
-const uniq = (i: number) => [...new Set(data.events.map((e) => e[i] as string).filter(Boolean))].sort();
-fEvent.innerHTML = options("Minden esemény", uniq(1), EVENT_NAMES);
-fSeller.innerHTML = options("Minden jegyoldal", uniq(2));
-let page = 0;
-function renderEvents(): void {
-  const q = fText.value.toLowerCase();
-  const rows = data.events
-    .filter(
-      (e) =>
-        (!fEvent.value || e[1] === fEvent.value) &&
-        (!fSeller.value || e[2] === fSeller.value) &&
-        (!q || e[3].toLowerCase().includes(q)),
-    )
-    .reverse();
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  page = Math.min(page, pages - 1);
-  $("events").innerHTML = rows
-    .slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
-    .map((e) => {
-      const detail = [e[3], e[2], STATES[e[4]] ?? e[4], e[5] !== "" ? `${e[5]} szabad hely` : ""]
-        .filter(Boolean)
-        .join(" · ");
-      return `<li><div class="a"><b>${esc(EVENT_NAMES[e[1]] ?? e[1])}</b><span class="muted">${esc(shown(e[0]))}</span></div><div class="b">${esc(detail)}</div></li>`;
-    })
-    .join("");
-  $("pageInfo").textContent = `${rows.length} esemény · ${page + 1}/${pages}. oldal`;
-  $<HTMLButtonElement>("prev").disabled = page === 0;
-  $<HTMLButtonElement>("next").disabled = page >= pages - 1;
-}
-for (const el of [fEvent, fSeller, fText])
-  el.addEventListener("input", () => {
-    page = 0;
+/** The event list: newest first, filtered, PAGE_SIZE a page; a page without events has none. */
+if (document.getElementById("events")) {
+  const fEvent = $<HTMLSelectElement>("fEvent");
+  const fSeller = $<HTMLSelectElement>("fSeller");
+  const fText = $<HTMLInputElement>("fText");
+  const options = (all: string, values: string[], names: Record<string, string> = {}) =>
+    `<option value="">${all}</option>${values.map((v) => `<option value="${esc(v)}">${esc(names[v] ?? v)}</option>`).join("")}`;
+  const uniq = (i: number) => [...new Set(data.events.map((e) => e[i] as string).filter(Boolean))].sort();
+  fEvent.innerHTML = options(T.allEvents, uniq(1), T.events);
+  fSeller.innerHTML = options(T.allSellers, uniq(2));
+  let page = 0;
+  function renderEvents(): void {
+    const q = fText.value.toLowerCase();
+    const rows = data.events
+      .filter(
+        (e) =>
+          (!fEvent.value || e[1] === fEvent.value) &&
+          (!fSeller.value || e[2] === fSeller.value) &&
+          (!q || e[3].toLowerCase().includes(q)),
+      )
+      .reverse();
+    const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    page = Math.min(page, pages - 1);
+    $("events").innerHTML = rows
+      .slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
+      .map((e) => {
+        const detail = [e[3], e[2], T.states[e[4]] ?? e[4], e[5] !== "" ? fill(T.seats, { n: e[5] }) : ""]
+          .filter(Boolean)
+          .join(" · ");
+        return `<li><div class="a"><b>${esc(T.events[e[1]] ?? e[1])}</b><span class="muted">${esc(shown(e[0]))}</span></div><div class="b">${esc(detail)}</div></li>`;
+      })
+      .join("");
+    $("pageInfo").textContent = fill(T.listInfo, { count: rows.length, page: page + 1, pages });
+    $<HTMLButtonElement>("prev").disabled = page === 0;
+    $<HTMLButtonElement>("next").disabled = page >= pages - 1;
+  }
+  for (const el of [fEvent, fSeller, fText])
+    el.addEventListener("input", () => {
+      page = 0;
+      renderEvents();
+    });
+  $("prev").addEventListener("click", () => {
+    page--;
     renderEvents();
   });
-$("prev").addEventListener("click", () => {
-  page--;
+  $("next").addEventListener("click", () => {
+    page++;
+    renderEvents();
+  });
   renderEvents();
-});
-$("next").addEventListener("click", () => {
-  page++;
-  renderEvents();
-});
-renderEvents();
+}
