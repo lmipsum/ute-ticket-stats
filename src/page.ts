@@ -4,7 +4,7 @@ import { build, transform } from "esbuild";
 import type { Config } from "./config.ts";
 import type { PageData } from "./data.ts";
 import { escapeHtml } from "./html.ts";
-import { clientData, renderBody } from "./render.ts";
+import { clientData, type DataFile, renderBody } from "./render.ts";
 import type { Seller } from "./sellers.ts";
 
 const asset = (name: string) => readFile(new URL(`./page/${name}`, import.meta.url), "utf8");
@@ -26,23 +26,30 @@ export async function clientScript(): Promise<string> {
   return result.outputFiles[0]?.text.trim() ?? "";
 }
 
-/** The whole page: the shell's slots filled in one pass, so a value is never read as a slot. */
+/**
+ * The whole page and the data files it loads: the shell's slots filled in one pass, so a value is
+ * never read as a slot.
+ */
 export async function renderPage(
   data: PageData,
   config: Config,
   script: string,
   sellers: Readonly<Record<string, Seller>> = {},
-): Promise<string> {
+): Promise<{ html: string; files: DataFile[] }> {
   const [shell, css] = await Promise.all([asset("page.html"), asset("page.css")]);
   const style = (await transform(css, { loader: "css", minify: true })).code.trim();
+  const client = clientData(data, config, sellers);
   const slots: Record<string, string> = {
     language: config.language,
     title: escapeHtml(config.title),
     // The colour was checked as #rrggbb when the configuration was read.
     style: `<style>:root{--team:${config.color}}${style}</style>`,
     body: renderBody(data, config).text,
-    data: `<script type="application/json" id="data">${scriptJson(clientData(data, config, sellers))}</script>`,
+    data: `<script type="application/json" id="data">${scriptJson(client.data)}</script>`,
     script: `<script>${script}</script>`,
   };
-  return shell.replace(/\{\{(\w+)\}\}/g, (slot, name: string) => slots[name] ?? slot);
+  return {
+    html: shell.replace(/\{\{(\w+)\}\}/g, (slot, name: string) => slots[name] ?? slot),
+    files: client.files,
+  };
 }

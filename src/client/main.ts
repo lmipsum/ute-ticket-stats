@@ -1,19 +1,11 @@
 // The page's interactive parts: the seat chart of the chosen sale, the event list's filters and
 // pages, and the tooltips. Everything else arrives prerendered.
 
-import type { PageData } from "../data.ts";
 import { escapeHtml as esc } from "../html.ts";
-import type { Seller } from "../sellers.ts";
-import type { ClientTexts } from "../texts.ts";
+import type { ClientData, EventRow } from "../render.ts";
 import { shown } from "../time.ts";
 
-/** What clientData() puts beside the page. */
-interface ClientData {
-  away: Pick<PageData["away"][number], "match" | "kickoff" | "series">[];
-  events: PageData["events"];
-  sellers: Record<string, Seller>;
-  texts: ClientTexts;
-}
+type Point = [string | null, number];
 
 const PAGE_SIZE = 25;
 
@@ -23,6 +15,19 @@ const ms = (t: string) => Date.parse(`${t}:00Z`);
 
 const data = JSON.parse($("data").textContent ?? "{}") as ClientData;
 const T = data.texts;
+/** A data file of the page; a failed request rejects, so the caller can offer a retry. */
+async function load<T>(path: string): Promise<T> {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
+  return (await response.json()) as T;
+}
+
+/** A failure in `box`, with a button that runs `again`. */
+function failed(box: HTMLElement, again: () => void): void {
+  box.innerHTML = `<p class="muted">${esc(T.loadFailed)} <button type="button" class="retry">${esc(T.retry)}</button></p>`;
+  box.querySelector("button")?.addEventListener("click", again);
+}
+
 /** A text with its "{name}" places filled. */
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (slot, name: string) => String(values[name] ?? slot));
@@ -44,12 +49,30 @@ document.addEventListener("mousemove", (e) => {
   else if (!(e.target as Element).closest("#seats")) hideTip();
 });
 
+const seriesCache = new Map<string, Point[]>();
+
+/** The chosen sale's free seats, loaded once, then drawn. */
+async function showSeats(i: number): Promise<void> {
+  const sale = data.away[i];
+  const box = $("seats");
+  $("seatTitle").textContent = sale ? `${T.seatTitle} – ${sale.match}` : T.seatTitle;
+  if (sale?.seats && !seriesCache.has(sale.seats)) {
+    box.innerHTML = `<p class="muted">${esc(T.loading)}</p>`;
+    try {
+      seriesCache.set(sale.seats, await load<Point[]>(sale.seats));
+    } catch {
+      failed(box, () => showSeats(i));
+      return;
+    }
+  }
+  if (i === chosen) renderSeats(i);
+}
+
 /** The chosen sale's free seats as a step line, with the kickoff and a crosshair. */
 function renderSeats(i: number): void {
   const sale = data.away[i];
   const box = $("seats");
-  $("seatTitle").textContent = sale ? `${T.seatTitle} – ${sale.match}` : T.seatTitle;
-  const pts = (sale?.series ?? [])
+  const pts = ((sale?.seats && seriesCache.get(sale.seats)) || [])
     .filter((p): p is [string, number] => p[0] !== null)
     .map(([t, v]) => [ms(t), v]);
   if (!sale || !pts.length) {
@@ -116,29 +139,32 @@ function renderSeats(i: number): void {
 const sales = document.querySelectorAll<HTMLLIElement>(".sales li");
 let chosen = Math.max(
   0,
-  data.away.findIndex((s) => s.series.length),
+  data.away.findIndex((s) => s.seats),
 );
 function choose(i: number): void {
   chosen = i;
   for (const li of sales) li.classList.toggle("on", Number(li.dataset.i) === i);
-  renderSeats(i);
+  void showSeats(i);
 }
 for (const li of sales) li.addEventListener("click", () => choose(Number(li.dataset.i)));
 if (sales.length) choose(chosen);
 addEventListener("resize", () => sales.length && renderSeats(chosen));
 
-/** The event list: newest first, filtered, PAGE_SIZE a page; a page without events has none. */
+/**
+ * The event list: newest first, PAGE_SIZE a page; a page without events has none. Months load as
+ * the pages reach them; a filter needs every month, so it loads them all first.
+ */
 if (document.getElementById("events")) {
   const fEvent = $<HTMLSelectElement>("fEvent");
   const fSeller = $<HTMLSelectElement>("fSeller");
   const fText = $<HTMLInputElement>("fText");
+  const list = $("events");
   const options = (all: string, values: string[], names: Record<string, string> = {}) =>
     `<option value="">${all}</option>${values.map((v) => `<option value="${esc(v)}">${esc(names[v] ?? v)}</option>`).join("")}`;
-  const uniq = (i: number) => [...new Set(data.events.map((e) => e[i] as string).filter(Boolean))].sort();
-  fEvent.innerHTML = options(T.allEvents, uniq(1), T.events);
+  fEvent.innerHTML = options(T.allEvents, data.kinds, T.events);
   fSeller.innerHTML = options(
     T.allSellers,
-    uniq(2),
+    Object.keys(data.sellers).sort(),
     Object.fromEntries(Object.entries(data.sellers).map(([key, s]) => [key, s.label])),
   );
   /** A ticket site as its icon, named on hover; by its key when it has none. */
@@ -146,20 +172,40 @@ if (document.getElementById("events")) {
     const s = data.sellers[key];
     return s ? `<img class="site" src="${s.icon}" alt="${esc(s.label)}" title="${esc(s.label)}">` : esc(key);
   };
+  const months: (EventRow[] | undefined)[] = data.months.map(() => undefined);
+  const total = data.months.reduce((n, m) => n + m.count, 0);
+  /** Loads months, newest first, until `rows` rows are at hand (all of them for Infinity). */
+  async function loadRows(rows: number): Promise<EventRow[]> {
+    const loaded: EventRow[] = [];
+    for (const [i, month] of data.months.entries()) {
+      if (loaded.length >= rows) break;
+      months[i] ??= await load<EventRow[]>(month.file);
+      loaded.push(...(months[i] ?? []));
+    }
+    return loaded;
+  }
   let page = 0;
-  function renderEvents(): void {
+  async function renderEvents(): Promise<void> {
     const q = fText.value.toLowerCase();
-    const rows = data.events
-      .filter(
+    const filtered = Boolean(fEvent.value || fSeller.value || q);
+    let rows: EventRow[];
+    try {
+      rows = await loadRows(filtered ? Number.POSITIVE_INFINITY : (page + 1) * PAGE_SIZE);
+    } catch {
+      failed(list, () => renderEvents());
+      return;
+    }
+    if (filtered)
+      rows = rows.filter(
         (e) =>
           (!fEvent.value || e[1] === fEvent.value) &&
           (!fSeller.value || e[2] === fSeller.value) &&
           (!q || e[3].toLowerCase().includes(q)),
-      )
-      .reverse();
-    const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+      );
+    const count = filtered ? rows.length : total;
+    const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
     page = Math.min(page, pages - 1);
-    $("events").innerHTML = rows
+    list.innerHTML = rows
       .slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
       .map((e) => {
         const detail = [e[3], T.states[e[4]] ?? e[4], e[5] !== "" ? fill(T.seats, { n: e[5] }) : ""]
@@ -168,22 +214,22 @@ if (document.getElementById("events")) {
         return `<li><div class="a"><b>${esc(T.events[e[1]] ?? e[1])}</b><span class="muted">${esc(shown(e[0]))}</span></div><div class="b">${e[2] ? seller(e[2]) : ""}${esc(detail)}</div></li>`;
       })
       .join("");
-    $("pageInfo").textContent = fill(T.listInfo, { count: rows.length, page: page + 1, pages });
+    $("pageInfo").textContent = fill(T.listInfo, { count, page: page + 1, pages });
     $<HTMLButtonElement>("prev").disabled = page === 0;
     $<HTMLButtonElement>("next").disabled = page >= pages - 1;
   }
   for (const el of [fEvent, fSeller, fText])
     el.addEventListener("input", () => {
       page = 0;
-      renderEvents();
+      void renderEvents();
     });
   $("prev").addEventListener("click", () => {
     page--;
-    renderEvents();
+    void renderEvents();
   });
   $("next").addEventListener("click", () => {
     page++;
-    renderEvents();
+    void renderEvents();
   });
-  renderEvents();
+  void renderEvents();
 }

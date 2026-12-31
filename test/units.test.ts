@@ -168,9 +168,12 @@ describe("page", () => {
     // A section without rows is left out, its heading too.
     expect(body).not.toContain("<h2>");
     expect(table(["A"], [[null]]).text).toContain("<td>–</td>");
-    expect(clientData(data, CONFIG)).toMatchObject({ away: [], events: [], sellers: {} });
+    expect(clientData(data, CONFIG)).toMatchObject({
+      data: { away: [], months: [], kinds: [], sellers: {} },
+      files: [],
+    });
     expect(shown(null)).toBe("–");
-    const page = await renderPage(data, { ...CONFIG, title: "<Stats>", language: "en" }, "void 0");
+    const { html: page } = await renderPage(data, { ...CONFIG, title: "<Stats>", language: "en" }, "void 0");
     expect(page).toContain('<html lang="en">');
     expect(page).toContain("<style>:root{--team:#623A96}");
     expect(page).toContain("<title>&#60;Stats&#62;</title>");
@@ -195,12 +198,8 @@ describe("whole page", () => {
     const { clientScript } = await import("../src/page.ts");
     const { loadSellers } = await import("../src/sellers.ts");
     const data = pageData(await loadEvents("test/fixtures/events"), new Date("2026-12-31T12:00:00Z"));
-    const page = await renderPage(
-      data,
-      { ...CONFIG, title: "UTE jegystatisztika", team: "Újpest FC" },
-      await clientScript(),
-      await loadSellers(),
-    );
+    const config = { ...CONFIG, title: "UTE jegystatisztika", team: "Újpest FC" };
+    const { html: page, files } = await renderPage(data, config, await clientScript(), await loadSellers());
     for (const text of [
       "808 esemény",
       "Nyitás a meccs előtt",
@@ -214,8 +213,19 @@ describe("whole page", () => {
     ])
       expect(page).toContain(text);
     expect(page).not.toMatch(/\{\{\w+\}\}/);
-    expect(page).not.toMatch(/kickoff_window|boost_|"(unlisted|notified|observed|guest_baseline)"/);
-    expect(page.length).toBeLessThan(150_000);
+    const loaded = files.map((f) => f.content).join("\n");
+    expect(`${page}${loaded}`).not.toMatch(
+      /kickoff_window|boost_|"(unlisted|notified|observed|guest_baseline)"/,
+    );
+    // The page carries the summaries; the event months and seat series come as files it names.
+    expect(page.length).toBeLessThan(40_000);
+    expect(files.filter((f) => f.path.startsWith("data/events-"))).toHaveLength(3);
+    expect(files.filter((f) => f.path.startsWith("data/seats-"))).toHaveLength(5);
+    for (const f of files) expect(page).toContain(f.path);
+    expect(JSON.parse(files[0]?.content ?? "[]").length).toBeGreaterThan(0);
+    // Same content, same names: a browser keeps the unchanged files cached.
+    const again = await renderPage(data, config, "", await loadSellers());
+    expect(again.files.map((f) => f.path)).toEqual(files.map((f) => f.path));
     const english = renderBody(data, { ...CONFIG, language: "en" }).text;
     for (const text of [
       "When ticket sales open",

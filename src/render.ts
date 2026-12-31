@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { median } from "d3-array";
 import type { Config } from "./config.ts";
 import type { Opening, PageData, SaleView } from "./data.ts";
@@ -162,8 +163,42 @@ const HIDDEN_EVENTS = new Set([
   "unlisted",
 ]);
 
-/** The data and texts the client needs: the sales' seat series, the event list and its ticket sites. */
-export function clientData(d: PageData, config: Config, sellers: Readonly<Record<string, Seller>> = {}) {
+/** An event row as the list shows it: [local time, event, seller, match, state, free seats]. */
+export type EventRow = PageData["events"][number];
+
+/** A file the page loads when it needs it; its name changes only with its content. */
+export interface DataFile {
+  path: string;
+  content: string;
+}
+
+/** What the page carries for its client: the small part inline, the rest as files to load. */
+export interface ClientData {
+  /** Per sale, in the order of the list: its match, kickoff and the file of its seat series. */
+  away: { match: string; kickoff: string | null; seats: string | null }[];
+  /** The event list by month, newest first: each month's file and its number of rows. */
+  months: { file: string; count: number }[];
+  /** The event types and ticket sites the list holds, for its filters. */
+  kinds: string[];
+  sellers: Record<string, Seller>;
+  texts: ClientTexts;
+}
+
+/** A data file named by its content: a changed file gets a new name, an unchanged one keeps it cached. */
+function dataFile(prefix: string, value: unknown): DataFile {
+  const content = JSON.stringify(value);
+  return {
+    path: `data/${prefix}-${createHash("sha256").update(content).digest("hex").slice(0, 10)}.json`,
+    content,
+  };
+}
+
+/** The client's inline data and the files it loads on demand: seat series and months of events. */
+export function clientData(
+  d: PageData,
+  config: Config,
+  sellers: Readonly<Record<string, Seller>> = {},
+): { data: ClientData; files: DataFile[] } {
   const t = TEXTS[config.language];
   const texts: ClientTexts = {
     events: t.events,
@@ -175,14 +210,38 @@ export function clientData(d: PageData, config: Config, sellers: Readonly<Record
     seatTitle: t.seatTitle,
     noSeats: t.noSeats,
     kickoff: t.kickoff,
+    loading: t.loading,
+    loadFailed: t.loadFailed,
+    retry: t.retry,
   };
-  const events = d.events.filter(([, event]) => !HIDDEN_EVENTS.has(event));
+  const files: DataFile[] = [];
+  const away = d.away.map((s) => {
+    if (!s.series.length) return { match: s.match, kickoff: s.kickoff, seats: null };
+    const file = dataFile("seats", s.series);
+    files.push(file);
+    return { match: s.match, kickoff: s.kickoff, seats: file.path };
+  });
+  const events = d.events.filter(([, event]) => !HIDDEN_EVENTS.has(event)).reverse();
+  const byMonth = new Map<string, EventRow[]>();
+  for (const e of events) {
+    const month = (e[0] ?? "").slice(0, 7);
+    byMonth.set(month, [...(byMonth.get(month) ?? []), e]);
+  }
+  const months = [...byMonth.values()].map((rows) => {
+    const file = dataFile("events", rows);
+    files.push(file);
+    return { file: file.path, count: rows.length };
+  });
   const listed = new Set(events.map(([, , seller]) => seller));
   return {
-    away: d.away.map((s) => ({ match: s.match, kickoff: s.kickoff, series: s.series })),
-    events,
-    // Only the sites the list shows: each icon is carried inside the page.
-    sellers: Object.fromEntries(Object.entries(sellers).filter(([key]) => listed.has(key))),
-    texts,
+    data: {
+      away,
+      months,
+      kinds: [...new Set(events.map(([, event]) => event))].sort(),
+      // Only the sites the list shows: each icon is carried inside the page.
+      sellers: Object.fromEntries(Object.entries(sellers).filter(([key]) => listed.has(key))),
+      texts,
+    },
+    files,
   };
 }

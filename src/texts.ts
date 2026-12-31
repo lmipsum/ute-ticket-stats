@@ -17,6 +17,9 @@ export interface ClientTexts {
   seatTitle: string;
   noSeats: string;
   kickoff: string;
+  loading: string;
+  loadFailed: string;
+  retry: string;
 }
 
 export interface Texts extends ClientTexts {
@@ -100,6 +103,9 @@ export const TEXTS: Record<Language, Texts> = {
     listInfo: "{count} esemény · {page}/{pages}. oldal",
     seatTitle: "Szabad vendéghelyek",
     noSeats: "Ehhez a meccshez még nincs helyszám.",
+    loading: "Betöltés…",
+    loadFailed: "Nem sikerült betölteni.",
+    retry: "Újra",
     kickoff: "kezdés",
     days: ["H", "K", "Sze", "Cs", "P", "Szo", "V"],
     noEvents: "Még nincs esemény.",
@@ -157,6 +163,9 @@ export const TEXTS: Record<Language, Texts> = {
     listInfo: "{count} events · page {page}/{pages}",
     seatTitle: "Free away seats",
     noSeats: "No seat counts for this match yet.",
+    loading: "Loading…",
+    loadFailed: "Could not load.",
+    retry: "Retry",
     kickoff: "kickoff",
     days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
     noEvents: "No events yet.",

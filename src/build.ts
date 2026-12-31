@@ -1,5 +1,6 @@
 // Builds the statistics page into public/index.html from events/*.csv, as stats.yml says.
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { type Config, ConfigError, loadConfig } from "./config.ts";
 import { pageData } from "./data.ts";
 import { loadEvents } from "./events.ts";
@@ -15,12 +16,18 @@ try {
   process.exit(1);
 }
 const rows = await loadEvents("events");
-const html = await renderPage(
+const { html, files } = await renderPage(
   pageData(rows, new Date(), config.timeZone),
   config,
   await clientScript(),
   await loadSellers(),
 );
-await mkdir("public", { recursive: true });
-await writeFile("public/index.html", html);
-console.log(`public/index.html: ${rows.length} events, ${Math.round(html.length / 1024)} KB`);
+// A fresh directory: files of earlier builds have names no page refers to any more.
+await rm("public", { recursive: true, force: true });
+for (const { path, content } of [{ path: "index.html", content: html }, ...files]) {
+  await mkdir(dirname(join("public", path)), { recursive: true });
+  await writeFile(join("public", path), content);
+}
+console.log(
+  `public/: ${rows.length} events, index.html ${Math.round(html.length / 1024)} KB, ${files.length} data files`,
+);
