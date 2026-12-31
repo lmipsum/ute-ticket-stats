@@ -3,6 +3,9 @@ import { join } from "node:path";
 import { csvParse } from "d3-dsv";
 import { parseUtc, roundHalfEven } from "./time.ts";
 
+/** The schema version this build reads; a row of another fails the build (see SCHEMA.md). */
+export const SCHEMA = "1";
+
 /** The columns of an event file (schema 1). */
 export const COLUMNS = [
   "time_utc",
@@ -35,12 +38,21 @@ export function num(value: string): number | null {
   return Number.isNaN(n) ? null : n;
 }
 
-/** The rows of one CSV text; a row without a valid time is dropped. */
+/** An event row of a schema version this build does not know: guessing could miscount. */
+export class SchemaError extends Error {
+  constructor(version: string, time: string) {
+    super(`event at ${time}: schema "${version}", this build reads "${SCHEMA}"`);
+    this.name = "SchemaError";
+  }
+}
+
+/** The rows of one CSV text; a row without a valid time is dropped. Throws SchemaError. */
 export function parseEvents(text: string): EventRow[] {
   const rows: EventRow[] = [];
   for (const raw of csvParse(text)) {
     const t = parseUtc(raw.time_utc);
     if (!t) continue;
+    if (raw.schema !== SCHEMA) throw new SchemaError(raw.schema ?? "", raw.time_utc ?? "");
     rows.push({ t, ...Object.fromEntries(COLUMNS.map((c) => [c, raw[c] ?? ""])) } as EventRow);
   }
   return rows;

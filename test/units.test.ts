@@ -51,6 +51,13 @@ describe("durations", () => {
 });
 
 describe("events", () => {
+  it("refuses a row of another schema version", () => {
+    const other = csv(row("2026-11-01T10:00:00Z", "listed").replace(",1,", ",2,"));
+    expect(() => parseEvents(other)).toThrow(
+      'event at 2026-11-01T10:00:00Z: schema "2", this build reads "1"',
+    );
+  });
+
   it("reads numbers and skips rows without a valid time", () => {
     expect([num("12"), num(""), num(" "), num("x")]).toEqual([12, null, null, null]);
     expect(parseEvents(csv(row("bad", "listed"), row("2026-11-01T10:00:00Z", "listed")))).toHaveLength(1);
