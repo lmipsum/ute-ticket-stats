@@ -146,10 +146,21 @@ ${section(
 }
 
 /**
- * Events the list leaves out; they stay in the event files. A kickoff window is the watcher's own
- * schedule, and a match taken off a listing carries nothing but its id.
+ * Events the list leaves out; they stay in the event files. The list tells about ticket sales:
+ * kickoff windows, boosts, notifications, first sightings and the starting state are the
+ * watcher's own workings, and a match taken off a listing carries nothing but its id.
  */
-const HIDDEN_EVENTS = new Set(["kickoff_window_started", "kickoff_window_ended", "unlisted"]);
+const HIDDEN_EVENTS = new Set([
+  "kickoff_window_started",
+  "kickoff_window_ended",
+  "boost_started",
+  "boost_ended",
+  "boost_cancelled",
+  "notified",
+  "observed",
+  "guest_baseline",
+  "unlisted",
+]);
 
 /** The data and texts the client needs: the sales' seat series, the event list and its ticket sites. */
 export function clientData(d: PageData, config: Config, sellers: Readonly<Record<string, Seller>> = {}) {
