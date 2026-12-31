@@ -50,84 +50,108 @@ document.addEventListener("mousemove", (e) => {
 });
 
 const seriesCache = new Map<string, Point[]>();
+const HOUR_MS = 3_600_000;
 
-/** The chosen sale's free seats, loaded once, then drawn. */
-async function showSeats(i: number): Promise<void> {
-  const sale = data.away[i];
+/** Every sale's seat series, loaded once, then the chart drawn. */
+async function showSeats(): Promise<void> {
   const box = $("seats");
-  $("seatTitle").textContent = sale ? `${T.seatTitle} – ${sale.match}` : T.seatTitle;
-  if (sale?.seats && !seriesCache.has(sale.seats)) {
+  const missing = data.away.map((s) => s.seats).filter((f): f is string => !!f && !seriesCache.has(f));
+  if (missing.length) {
     box.innerHTML = `<p class="muted">${esc(T.loading)}</p>`;
     try {
-      seriesCache.set(sale.seats, await load<Point[]>(sale.seats));
+      await Promise.all(missing.map(async (f) => seriesCache.set(f, await load<Point[]>(f))));
     } catch {
-      failed(box, () => showSeats(i));
+      failed(box, () => showSeats());
       return;
     }
   }
-  if (i === chosen) renderSeats(i);
+  renderSeats();
 }
 
-/** The chosen sale's free seats as a step line, with the kickoff and a crosshair. */
-function renderSeats(i: number): void {
-  const sale = data.away[i];
+/** Hours as words, e.g. "2 nap és 4 óra"; the browser says it in the page's language. */
+function hoursText(hours: number): string {
+  const days = Math.floor(hours / 24);
+  const rest = Math.round(hours - days * 24);
+  const parts = Object.fromEntries(Object.entries({ days, hours: rest }).filter(([, v]) => v));
+  return new Intl.DurationFormat(T.locale, { style: "long" }).format(
+    Object.keys(parts).length ? parts : { hours: 0 },
+  );
+}
+
+/**
+ * Every sale's share sold since its opening as a step line, the chosen one stressed with its
+ * kickoff and a crosshair: comparable whatever the size of the away sector.
+ */
+function renderSeats(): void {
   const box = $("seats");
-  const pts = ((sale?.seats && seriesCache.get(sale.seats)) || [])
-    .filter((p): p is [string, number] => p[0] !== null)
-    .map(([t, v]) => [ms(t), v]);
-  if (!sale || !pts.length) {
+  const sale = data.away[chosen];
+  $("seatTitle").textContent = sale ? `${T.seatTitle} – ${sale.match}` : T.seatTitle;
+  // Per sale: [hours since opening, percent sold, free seats].
+  const lines = data.away.map((s) => {
+    const series = (s.seats && seriesCache.get(s.seats)) || [];
+    const start = s.opened ? ms(s.opened) : null;
+    const most = Math.max(...series.map(([, v]) => v), 0);
+    if (start === null || !most) return [];
+    return series
+      .filter((p): p is [string, number] => p[0] !== null)
+      .map(([t, v]) => [Math.max(0, (ms(t) - start) / HOUR_MS), 100 * (1 - v / most), v] as const);
+  });
+  const own = lines[chosen] ?? [];
+  if (!lines.some((l) => l.length)) {
     box.innerHTML = `<p class="muted">${esc(T.noSeats)}</p>`;
     return;
   }
-  const first = pts[0] as number[];
-  const k = sale.kickoff ? ms(sale.kickoff) : null;
-  const t0 = first[0] as number;
-  const t1 = Math.max((pts.at(-1) as number[])[0] as number, k ?? 0);
-  const max = Math.max(...pts.map((p) => p[1] as number), 1);
-  // In pixels: the width it gets, the height, the gutter for the seat axis, the baseline, the
-  // room kept above and right of the line.
+  const kickoff = sale?.kickoff && sale.opened ? (ms(sale.kickoff) - ms(sale.opened)) / HOUR_MS : null;
+  const end = Math.max(...lines.flat().map(([h]) => h), kickoff ?? 0, 1);
+  // In pixels: the width it gets, the height, the gutter for the percent axis, the baseline, the
+  // room kept above and right of the lines.
   const W = box.clientWidth || 700;
   const H = 220;
   const L = 40;
   const B = 190;
   const PAD = 10;
-  const x = (t: number) => L + ((W - L - PAD) * (t - t0)) / Math.max(t1 - t0, 1);
-  const y = (v: number) => B - ((B - PAD) * v) / max;
-  const day = (t: number) => `${new Date(t).toISOString().slice(5, 10).replace("-", ".")}.`;
-  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(sale.match)}">`;
-  for (let n = 0; n <= 4; n++) {
-    const v = Math.round((max * n) / 4);
-    s += `<line class="gridline" x1="${L}" x2="${W - PAD}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
-  }
-  for (let n = 0; n <= 3; n++) {
-    const t = t0 + ((t1 - t0) * n) / 3;
-    s += `<text x="${x(t)}" y="${H - 6}" text-anchor="${n === 0 ? "start" : n === 3 ? "end" : "middle"}">${day(t)}</text>`;
-  }
-  let d = `M${x(t0)},${y(first[1] as number)}`;
-  for (const [t, v] of pts.slice(1)) d += `H${x(t as number)}V${y(v as number)}`;
-  s += `<path class="line" d="${d}"/>`;
-  if (k)
-    s += `<line class="kick" x1="${x(k)}" x2="${x(k)}" y1="${PAD}" y2="${B}"/><text x="${x(k) - 4}" y="20" text-anchor="end">${esc(T.kickoff)}</text>`;
-  s += `<line id="cross" class="axis" y1="${PAD}" y2="${B}" style="display:none"/><circle id="dot" r="4" style="display:none"/>`;
-  s += `<rect id="hit" x="${L}" y="0" width="${W - L - PAD}" height="${B}" fill="transparent"/></svg>`;
-  box.innerHTML = s;
-  const svg = box.querySelector("svg") as SVGSVGElement;
+  const x = (h: number) => L + ((W - L - PAD) * h) / end;
+  const y = (pct: number) => B - ((B - PAD) * pct) / 100;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(T.seatTitle)}">`;
+  for (const pct of [0, 25, 50, 75, 100])
+    svg += `<line class="gridline" x1="${L}" x2="${W - PAD}" y1="${y(pct)}" y2="${y(pct)}"/><text x="${L - 6}" y="${y(pct) + 4}" text-anchor="end">${pct}%</text>`;
+  const step = Math.max(1, Math.ceil(end / 24 / 4));
+  for (let day = 0; day * 24 <= end; day += step)
+    svg += `<text x="${x(day * 24)}" y="${H - 6}" text-anchor="${day ? "middle" : "start"}">${esc(fill(T.dayTick, { n: day + 1 }))}</text>`;
+  const path = (l: readonly (readonly [number, number, number])[]) => {
+    const [first, ...rest] = l;
+    if (!first) return "";
+    let d = `M${x(first[0])},${y(first[1])}`;
+    for (const [h, pct] of rest) d += `H${x(h)}V${y(pct)}`;
+    return d;
+  };
+  lines.forEach((l, i) => {
+    if (i !== chosen && l.length) svg += `<path class="line dim" d="${path(l)}"/>`;
+  });
+  if (own.length) svg += `<path class="line" d="${path(own)}"/>`;
+  if (kickoff !== null)
+    svg += `<line class="kick" x1="${x(kickoff)}" x2="${x(kickoff)}" y1="${PAD}" y2="${B}"/><text x="${x(kickoff) - 4}" y="20" text-anchor="end">${esc(T.kickoff)}</text>`;
+  svg += `<line id="cross" class="axis" y1="${PAD}" y2="${B}" style="display:none"/><circle id="dot" r="4" style="display:none"/>`;
+  svg += `<rect id="hit" x="${L}" y="0" width="${W - L - PAD}" height="${B}" fill="transparent"/></svg>`;
+  box.innerHTML = svg;
+  if (!own.length) return;
+  const chart = box.querySelector("svg") as SVGSVGElement;
   const cross = $("cross") as unknown as SVGLineElement;
   const dot = $("dot") as unknown as SVGCircleElement;
   const hit = $("hit") as unknown as SVGRectElement;
   hit.addEventListener("mousemove", (e) => {
-    const r = svg.getBoundingClientRect();
-    const t = t0 + ((t1 - t0) * (((e.clientX - r.left) * W) / r.width - L)) / (W - L - PAD);
-    let p = first;
-    for (const q of pts) if ((q[0] as number) <= t) p = q;
-    const cx = String(x(Math.min(Math.max(t, t0), t1)));
+    const r = chart.getBoundingClientRect();
+    const h = (end * (((e.clientX - r.left) * W) / r.width - L)) / (W - L - PAD);
+    let p = own[0] as (typeof own)[number];
+    for (const q of own) if (q[0] <= h) p = q;
+    const cx = String(x(Math.min(Math.max(h, 0), end)));
     cross.setAttribute("x1", cx);
     cross.setAttribute("x2", cx);
     cross.style.display = "";
     dot.setAttribute("cx", cx);
-    dot.setAttribute("cy", String(y(p[1] as number)));
+    dot.setAttribute("cy", String(y(p[1])));
     dot.style.display = "";
-    showTip(e, `${shown(new Date(t).toISOString().slice(0, 16))} · ${fill(T.seats, { n: p[1] as number })}`);
+    showTip(e, fill(T.sellPoint, { seats: p[2], sold: Math.round(p[1]), after: hoursText(Math.max(h, 0)) }));
   });
   hit.addEventListener("mouseleave", () => {
     hideTip();
@@ -144,11 +168,11 @@ let chosen = Math.max(
 function choose(i: number): void {
   chosen = i;
   for (const li of sales) li.classList.toggle("on", Number(li.dataset.i) === i);
-  void showSeats(i);
+  void showSeats();
 }
 for (const li of sales) li.addEventListener("click", () => choose(Number(li.dataset.i)));
 if (sales.length) choose(chosen);
-addEventListener("resize", () => sales.length && renderSeats(chosen));
+addEventListener("resize", () => sales.length && renderSeats());
 
 /**
  * The event list: newest first, PAGE_SIZE a page; a page without events has none. Months load as

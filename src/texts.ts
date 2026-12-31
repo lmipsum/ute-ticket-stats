@@ -14,17 +14,21 @@ export interface ClientTexts {
   allSellers: string;
   seats: string;
   listInfo: string;
+  /** The language of these texts, for Intl.DurationFormat in the browser. */
+  locale: Language;
   seatTitle: string;
   noSeats: string;
   kickoff: string;
+  /** A point of the sell-through chart: {seats}, {sold} (percent) and {after} (time since opening). */
+  sellPoint: string;
+  /** An axis tick of days since opening: {n}. */
+  dayTick: string;
   loading: string;
   loadFailed: string;
   retry: string;
 }
 
 export interface Texts extends ClientTexts {
-  /** The language these texts are in, for the formats Intl says in it. */
-  locale: Language;
   days: string[];
   noEvents: string;
   meta: (count: number, first: string, last: string, zone: string) => string;
@@ -37,8 +41,11 @@ export interface Texts extends ClientTexts {
   openings: {
     heading: string;
     byClub: string;
-    byHour: string;
-    byDay: string;
+    heatmap: string;
+    histogram: string;
+    spread: string;
+    /** A histogram bin: from `from` to `to` days before the match. */
+    bin: (from: number, to: number) => string;
     table: string;
     columns: string[];
   };
@@ -49,6 +56,13 @@ export interface Texts extends ClientTexts {
     heading: string;
     competitionKickoff: (competition: string, kickoff: string, opened: string) => string;
     most: (n: number) => string;
+    sellOutTimes: string;
+    outcomes: string;
+    outcome: Record<"sold" | "kickoff" | "open" | "nodata", string>;
+    count: (n: number) => string;
+    scatter: string;
+    daysBefore: string;
+    hoursToSellOut: string;
   };
   verdict: {
     /** `took`: from the first open to sold out, in words. */
@@ -94,14 +108,16 @@ const SALE_COLUMNS_EN = ["Match", "First on sale", "Sold out", "Lasted", "Free s
 
 export const TEXTS: Record<Language, Texts> = {
   hu: {
-    locale: "hu",
     events: EVENT_NAMES_HU,
     states: { open: "kapható", blocked: "lezárva", closed: "zárva", expired: "lejárt", on_sale: "árusítás" },
     allEvents: "Minden esemény",
     allSellers: "Minden jegyoldal",
     seats: "{n} szabad hely",
     listInfo: "{count} esemény · {page}/{pages}. oldal",
-    seatTitle: "Szabad vendéghelyek",
+    locale: "hu",
+    seatTitle: "Eladott hányad a nyitás óta",
+    sellPoint: "{seats} szabad hely · {sold}% eladva · {after} a nyitás után",
+    dayTick: "{n}. nap",
     noSeats: "Ehhez a meccshez még nincs helyszám.",
     loading: "Betöltés…",
     loadFailed: "Nem sikerült betölteni.",
@@ -118,9 +134,11 @@ export const TEXTS: Record<Language, Texts> = {
     },
     openings: {
       heading: "Mikor nyit a jegyárusítás",
-      byClub: "Nyitás a meccs előtt (nap, medián, hazai klub szerint)",
-      byHour: "Nyitás órája",
-      byDay: "Nyitás napja",
+      byClub: "Nyitás a meccs előtt (medián, hazai klub szerint)",
+      heatmap: "Nyitás napja és órája",
+      histogram: "Nyitások eloszlása a meccs előtt",
+      spread: "Nyitás a meccs előtt klubonként – szórás",
+      bin: (from, to) => `${from}–${to}. nap`,
       table: "Táblázat",
       columns: ["Meccs", "Nyitás (észlelve)", "A meccs előtt"],
     },
@@ -131,6 +149,13 @@ export const TEXTS: Record<Language, Texts> = {
       competitionKickoff: (competition, kickoff, opened) =>
         `${competition} · kezdés ${kickoff} · először kapható ${opened}`,
       most: (n) => ` · legtöbb szabad hely ${n}`,
+      sellOutTimes: "Elfogyásig eltelt idő",
+      outcomes: "Az árusítások kimenete",
+      outcome: { sold: "elfogyott", kickoff: "kezdéskor zárult", open: "kapható", nodata: "nincs adat" },
+      count: (n) => `${n} árusítás`,
+      scatter: "Nyitás a meccs előtt és az elfogyás ideje",
+      daysBefore: "nap a meccs előtt",
+      hoursToSellOut: "óra az elfogyásig",
     },
     verdict: {
       sold: (took) => `elfogyott ${took} alatt`,
@@ -154,14 +179,16 @@ export const TEXTS: Record<Language, Texts> = {
       `Minden új eseménnyel frissül · utoljára ${generated} · nyers adatok: events/ÉÉÉÉ-HH.csv`,
   },
   en: {
-    locale: "en",
     events: EVENT_NAMES_EN,
     states: { open: "on sale", blocked: "locked", closed: "closed", expired: "expired", on_sale: "on sale" },
     allEvents: "All events",
     allSellers: "All ticket sites",
     seats: "{n} free seats",
     listInfo: "{count} events · page {page}/{pages}",
-    seatTitle: "Free away seats",
+    locale: "en",
+    seatTitle: "Share sold since opening",
+    sellPoint: "{seats} free seats · {sold}% sold · {after} after opening",
+    dayTick: "day {n}",
     noSeats: "No seat counts for this match yet.",
     loading: "Loading…",
     loadFailed: "Could not load.",
@@ -178,9 +205,11 @@ export const TEXTS: Record<Language, Texts> = {
     },
     openings: {
       heading: "When ticket sales open",
-      byClub: "Opening before the match (days, median, by home club)",
-      byHour: "Hour of opening",
-      byDay: "Day of opening",
+      byClub: "Opening before the match (median, by home club)",
+      heatmap: "Day and hour of opening",
+      histogram: "How long before the match sales open",
+      spread: "Opening before the match by club – spread",
+      bin: (from, to) => `days ${from}–${to}`,
       table: "Table",
       columns: ["Match", "Opened (seen)", "Before the match"],
     },
@@ -191,6 +220,13 @@ export const TEXTS: Record<Language, Texts> = {
       competitionKickoff: (competition, kickoff, opened) =>
         `${competition} · kickoff ${kickoff} · first on sale ${opened}`,
       most: (n) => ` · most free seats ${n}`,
+      sellOutTimes: "Time to sell out",
+      outcomes: "How the sales ended",
+      outcome: { sold: "sold out", kickoff: "closed at kickoff", open: "on sale", nodata: "no data" },
+      count: (n) => `${n} ${n === 1 ? "sale" : "sales"}`,
+      scatter: "Opening before the match and time to sell out",
+      daysBefore: "days before the match",
+      hoursToSellOut: "hours to sell out",
     },
     verdict: {
       sold: (took) => `sold out in ${took}`,

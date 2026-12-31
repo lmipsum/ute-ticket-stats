@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { median } from "d3-array";
+import { boxPlot, columns, hbars, heatmap, type Item, scatter, splitBar } from "./charts.ts";
 import type { Config } from "./config.ts";
 import type { Opening, PageData, SaleView } from "./data.ts";
 import { daysText, hoursText } from "./duration.ts";
@@ -45,43 +46,56 @@ function tiles(d: PageData, t: Texts): Markup {
   return html`<div class="tiles">${items.map(([v, l]) => html`<div class="tile"><b>${v}</b><span>${l}</span></div>`)}</div>`;
 }
 
-/** Horizontal bars as HTML, so the labels keep their size on any screen. */
-function barsByClub(openings: readonly Opening[], t: Texts): Markup {
-  const groups = new Map<string, number[]>();
-  for (const o of openings) if (o.days !== null) groups.set(o.club, [...(groups.get(o.club) ?? []), o.days]);
-  const clubs = [...groups]
-    .map(([club, days]) => ({ club, n: days.length, v: Number((median(days) ?? 0).toFixed(1)) }))
-    .sort((a, b) => b.v - a.v);
-  const max = Math.max(...clubs.map((c) => c.v), 1);
-  return html`<div class="hbars">${clubs.map(
-    (c) =>
-      html`<div class="hbar" data-tip="${t.opening(c.club, c.n, daysText(c.v, t.locale))}"><span class="label">${c.club}</span><span class="track"><i style="width:${((100 * c.v) / max).toFixed(1)}%"></i></span><span class="val">${daysText(c.v, t.locale)}</span></div>`,
-  )}</div>`;
-}
-
-/** Vertical bars as HTML: counts per hour or weekday. */
-function columns(labels: string[], values: number[], t: Texts, every = 1): Markup {
-  const max = Math.max(...values, 1);
-  return html`<div class="cols" style="--n:${labels.length}">${values.map(
-    (v, i) =>
-      html`<div class="col" data-tip="${t.openingsAt(labels[i] ?? "", v)}"><span class="bar"><i style="height:${((100 * v) / max).toFixed(1)}%"></i></span><span class="tick">${i % every === 0 ? labels[i] : ""}</span></div>`,
-  )}</div>`;
-}
+/** The charts below these sizes would show noise, not a shape: they appear once the data grows. */
+export const HISTOGRAM_MIN_OPENINGS = 20;
+export const SPREAD_MIN_CLUBS = 2;
+export const SPREAD_MIN_OPENINGS = 5;
+export const SCATTER_MIN_SALES = 15;
 
 function openings(d: PageData, t: Texts): Markup {
-  const hours = Array<number>(24).fill(0);
-  const days = Array<number>(7).fill(0);
-  for (const o of d.openings) {
-    hours[o.hour] = (hours[o.hour] ?? 0) + 1;
-    days[o.weekday] = (days[o.weekday] ?? 0) + 1;
-  }
-  return html`<div class="panel"><h3>${t.openings.byClub}</h3>${barsByClub(d.openings, t)}</div>
-<div class="row2"><div class="panel"><h3>${t.openings.byHour}</h3>${columns(
-    [...Array(24).keys()].map((h) => `${h}:00`),
-    hours,
-    t,
-    6,
-  )}</div><div class="panel"><h3>${t.openings.byDay}</h3>${columns(t.days, days, t)}</div></div>
+  const byClub = new Map<string, number[]>();
+  for (const o of d.openings)
+    if (o.days !== null) byClub.set(o.club, [...(byClub.get(o.club) ?? []), o.days]);
+  const clubs: Item[] = [...byClub]
+    .map(([club, days]) => {
+      const v = median(days) ?? 0;
+      return {
+        label: club,
+        value: v,
+        text: daysText(v, t.locale),
+        tip: t.opening(club, days.length, daysText(v, t.locale)),
+      };
+    })
+    .sort((a, b) => b.value - a.value);
+  const count = (weekday: number, hour: number) =>
+    d.openings.filter((o) => o.weekday === weekday && o.hour === hour).length;
+  const days = d.openings.map((o) => o.days).filter((x): x is number => x !== null);
+  const bins = Math.ceil((Math.max(...days, 0) + 1) / 7);
+  const histogram: Item[] = [...Array(bins).keys()].map((w) => {
+    const n = days.filter((x) => Math.floor(x / 7) === w).length;
+    const label = t.openings.bin(w * 7, w * 7 + 6);
+    return { label, value: n, text: String(n), tip: t.openingsAt(label, n) };
+  });
+  const spread = [...byClub].filter(([, v]) => v.length >= SPREAD_MIN_OPENINGS);
+  return html`<div class="panel"><h3>${t.openings.byClub}</h3>${hbars(clubs)}</div>
+<div class="panel"><h3>${t.openings.heatmap}</h3>${heatmap(
+    t.days,
+    24,
+    (r, c) => ({ value: count(r, c), tip: t.openingsAt(`${t.days[r]} ${c}:00`, count(r, c)) }),
+    new Map([0, 6, 12, 18].map((h) => [h, `${h}:00`])),
+  )}</div>
+${days.length >= HISTOGRAM_MIN_OPENINGS ? html`<div class="panel"><h3>${t.openings.histogram}</h3>${columns(histogram)}</div>` : html``}
+${
+  spread.length >= SPREAD_MIN_CLUBS
+    ? html`<div class="panel"><h3>${t.openings.spread}</h3>${boxPlot(
+        spread.map(([club, values]) => ({
+          label: club,
+          values,
+          tip: t.opening(club, values.length, daysText(median(values) ?? 0, t.locale)),
+        })),
+      )}</div>`
+    : html``
+}
 <details><summary>${t.openings.table}</summary>${table(
     t.openings.columns,
     d.openings.map((o) => [
@@ -94,6 +108,32 @@ function openings(d: PageData, t: Texts): Markup {
 }
 
 function sales(d: PageData, t: Texts): Markup {
+  const sold = d.away.filter((s) => s.status === "sold" && s.hours !== null);
+  const times: Item[] = sold
+    .map((s) => ({
+      label: s.match,
+      value: s.hours ?? 0,
+      text: took(s.hours, s.opened, t) ?? "",
+      tip: s.match,
+    }))
+    .sort((a, b) => a.value - b.value);
+  const outcomes: Item[] = (["sold", "kickoff", "open", "nodata"] as const).map((status) => {
+    const n = d.away.filter((s) => s.status === status).length;
+    return {
+      label: t.sales.outcome[status],
+      value: n,
+      text: t.sales.count(n),
+      tip: `${t.sales.outcome[status]}: ${t.sales.count(n)}`,
+    };
+  });
+  const before = new Map(d.openings.map((o) => [o.match, o.days]));
+  const points = sold
+    .filter((s) => typeof before.get(s.match) === "number")
+    .map((s) => ({
+      x: before.get(s.match) as number,
+      y: s.hours ?? 0,
+      tip: `${s.match}: ${daysText(before.get(s.match) as number, t.locale)} · ${took(s.hours, s.opened, t)}`,
+    }));
   return html`<ul class="sales">${d.away.map((s, i) => {
     const v = verdict(s, t);
     const detail =
@@ -101,7 +141,14 @@ function sales(d: PageData, t: Texts): Markup {
       (s.max !== null ? t.sales.most(s.max) : "");
     return html`<li data-i="${i}" class="${v.open ? "open" : ""}"><button type="button" class="pick"><span class="t"><b>${s.match}</b><span class="badge${v.open ? " open" : ""}">${v.text}</span></span><span class="s">${detail}</span></button></li>`;
   })}</ul>
-<div class="panel"><h3 id="seatTitle">${t.seatTitle}</h3><div id="seats"></div></div>`;
+<div class="panel"><h3 id="seatTitle">${t.seatTitle}</h3><div id="seats"></div></div>
+<div class="panel"><h3>${t.sales.outcomes}</h3>${splitBar(outcomes)}</div>
+${times.length ? html`<div class="panel"><h3>${t.sales.sellOutTimes}</h3>${hbars(times)}</div>` : html``}
+${
+  points.length >= SCATTER_MIN_SALES
+    ? html`<div class="panel"><h3>${t.sales.scatter}</h3>${scatter(points, t.sales.daysBefore, t.sales.hoursToSellOut)}</div>`
+    : html``
+}`;
 }
 
 /** The page body: everything except the parts the client draws (seat chart, event list). */
@@ -174,8 +221,8 @@ export interface DataFile {
 
 /** What the page carries for its client: the small part inline, the rest as files to load. */
 export interface ClientData {
-  /** Per sale, in the order of the list: its match, kickoff and the file of its seat series. */
-  away: { match: string; kickoff: string | null; seats: string | null }[];
+  /** Per sale, in the order of the list: its match, opening and kickoff, and the file of its seat series. */
+  away: { match: string; opened: string | null; kickoff: string | null; seats: string | null }[];
   /** The event list by month, newest first: each month's file and its number of rows. */
   months: { file: string; count: number }[];
   /** The event types and ticket sites the list holds, for its filters. */
@@ -207,19 +254,23 @@ export function clientData(
     allSellers: t.allSellers,
     seats: t.seats,
     listInfo: t.listInfo,
+    locale: t.locale,
     seatTitle: t.seatTitle,
     noSeats: t.noSeats,
     kickoff: t.kickoff,
+    sellPoint: t.sellPoint,
+    dayTick: t.dayTick,
     loading: t.loading,
     loadFailed: t.loadFailed,
     retry: t.retry,
   };
   const files: DataFile[] = [];
   const away = d.away.map((s) => {
-    if (!s.series.length) return { match: s.match, kickoff: s.kickoff, seats: null };
+    const sale = { match: s.match, opened: s.opened, kickoff: s.kickoff };
+    if (!s.series.length) return { ...sale, seats: null };
     const file = dataFile("seats", s.series);
     files.push(file);
-    return { match: s.match, kickoff: s.kickoff, seats: file.path };
+    return { ...sale, seats: file.path };
   });
   const events = d.events.filter(([, event]) => !HIDDEN_EVENTS.has(event)).reverse();
   const byMonth = new Map<string, EventRow[]>();

@@ -6,7 +6,15 @@ import { daysText, durationText, hoursText } from "../src/duration.ts";
 import { type EventRow, num, orderEvents, parseEvents } from "../src/events.ts";
 import { escapeHtml, html, raw } from "../src/html.ts";
 import { renderPage, scriptJson } from "../src/page.ts";
-import { clientData, renderBody, table, verdict } from "../src/render.ts";
+import {
+  clientData,
+  HISTOGRAM_MIN_OPENINGS,
+  renderBody,
+  SCATTER_MIN_SALES,
+  SPREAD_MIN_OPENINGS,
+  table,
+  verdict,
+} from "../src/render.ts";
 import { TEXTS } from "../src/texts.ts";
 import { localParts, parseUtc, roundHalfEven, shown, stamp } from "../src/time.ts";
 
@@ -241,5 +249,54 @@ describe("whole page", () => {
       "Budapest time",
     ])
       expect(english).toContain(text);
+  });
+});
+
+describe("charts that need data", () => {
+  const empty = pageData([], new Date("2026-12-31T12:00:00Z"));
+  const opening = (club: string, n: number) => ({
+    club,
+    match: `${club} – Away FC ${n}`,
+    at: "2026-11-01T12:00",
+    days: n % 40,
+    hour: 12,
+    weekday: 1,
+  });
+  const sale = (n: number) => ({
+    match: `Club ${n} – Away FC ${n}`,
+    competition: "Liga",
+    kickoff: "2026-12-01T19:00",
+    opened: "2026-11-01T12:00",
+    gone: "2026-11-02T12:00",
+    hours: 10 + n,
+    max: 100,
+    last: 0,
+    status: "sold" as const,
+    series: [],
+  });
+
+  it("stay hidden while the data is too small to show a shape", () => {
+    const body = renderBody(
+      { ...empty, count: 1, openings: [opening("A", 1)], away: [sale(1)] },
+      CONFIG,
+    ).text;
+    for (const title of [TEXTS.hu.openings.histogram, TEXTS.hu.openings.spread, TEXTS.hu.sales.scatter])
+      expect(body).not.toContain(title);
+    expect(body).toContain(TEXTS.hu.openings.heatmap);
+    expect(body).toContain(TEXTS.hu.sales.outcomes);
+    expect(body).toContain(TEXTS.hu.sales.sellOutTimes);
+  });
+
+  it("appear once there is enough of it", () => {
+    const openings = [
+      ...Array.from({ length: HISTOGRAM_MIN_OPENINGS }, (_, n) => opening(n % 2 ? "A" : "B", n)),
+      ...Array.from({ length: SPREAD_MIN_OPENINGS }, (_, n) => opening("A", n + 30)),
+    ];
+    const away = Array.from({ length: SCATTER_MIN_SALES }, (_, n) => sale(n));
+    const withMatches = openings.map((o, n) => ({ ...o, match: away[n]?.match ?? o.match }));
+    const body = renderBody({ ...empty, count: 1, openings: withMatches, away }, CONFIG).text;
+    for (const title of [TEXTS.hu.openings.histogram, TEXTS.hu.openings.spread, TEXTS.hu.sales.scatter])
+      expect(body).toContain(title);
+    expect(body.match(/class="pt"/g)).toHaveLength(SCATTER_MIN_SALES);
   });
 });
