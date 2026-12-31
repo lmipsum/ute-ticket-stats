@@ -1,8 +1,6 @@
 import {
   clubName,
-  type KickoffWindow,
   kickoff,
-  kickoffWindows,
   matchKey,
   matchName,
   reopenings,
@@ -65,7 +63,6 @@ export interface PageData {
   away: SaleView[];
   reserved: SaleView[];
   reopenings: ReopeningView[];
-  windows: KickoffWindow[];
   /** [local time, event, seller, match, state, free seats]. */
   events: [string | null, string, string, string, string, string][];
 }
@@ -134,7 +131,6 @@ export function pageData(rows: readonly EventRow[], now: Date, zone = TIME_ZONE)
       gone: stamp(gone?.t ?? null, zone),
       hours: gone ? hoursBetween(row.t, gone.t) : null,
     })),
-    windows: kickoffWindows(rows, zone),
     events: rows.map((r) => [
       stamp(r.t, zone),
       r.event,

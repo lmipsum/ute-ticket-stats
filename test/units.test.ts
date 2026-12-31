@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { kickoffWindows, reopenings, saleEndedAtKickoff, sellOuts } from "../src/aggregate.ts";
+import { reopenings, saleEndedAtKickoff, sellOuts } from "../src/aggregate.ts";
 import { type Config, type ConfigError, loadConfig, parseConfig } from "../src/config.ts";
 import { pageData } from "../src/data.ts";
+import { daysText, durationText, hoursText } from "../src/duration.ts";
 import { type EventRow, num, orderEvents, parseEvents } from "../src/events.ts";
 import { escapeHtml, html, raw } from "../src/html.ts";
 import { renderPage, scriptJson } from "../src/page.ts";
-import { clientData, renderBody, table, verdict, windowStates } from "../src/render.ts";
+import { clientData, renderBody, table, verdict } from "../src/render.ts";
 import { TEXTS } from "../src/texts.ts";
 import { localParts, parseUtc, roundHalfEven, shown, stamp } from "../src/time.ts";
 
@@ -35,6 +36,17 @@ describe("time", () => {
     expect(roundHalfEven(-2.5)).toBe(-2);
     expect(roundHalfEven(2.5)).toBe(2);
     expect(roundHalfEven(2.6)).toBe(3);
+  });
+});
+
+describe("durations", () => {
+  it("tells durations in calendar months, days and hours, in either language", () => {
+    expect(hoursText(32.2, "hu")).toBe("1 nap és 8 óra");
+    expect(hoursText(972, "en", new Date("2026-10-16T08:18:00Z"))).toBe("1 month, 9 days, 12 hours");
+    expect(hoursText(0.4, "hu")).toBe("24 perc");
+    expect(daysText(43.4, "hu")).toBe("1 hónap és 12 nap");
+    expect(daysText(0.3, "en")).toBe("7 hours");
+    expect(durationText(0, "hu")).toBe("0 óra");
   });
 });
 
@@ -86,26 +98,6 @@ describe("aggregations", () => {
     expect(saleEndedAtKickoff(at("2026-11-10T17:40:00Z", "closed"))).toBe(true);
     expect(saleEndedAtKickoff(at("2026-11-10T12:00:00Z", "closed"))).toBe(false);
     expect(saleEndedAtKickoff(at("2026-11-10T17:40:00Z", "blocked"))).toBe(false);
-  });
-
-  it("lists the changes inside a kickoff window relative to kickoff", () => {
-    const [w] = kickoffWindows(rows);
-    expect(w).toEqual({
-      match: "Home – Away FC",
-      kickoff: "2026-11-10T19:00",
-      from: "18:00",
-      to: "21:00",
-      every: "5 min",
-      startState: "open",
-      changes: [{ at: "18:20", from: "open", to: "closed", minutes: -40 }],
-      endState: "closed",
-    });
-    expect(windowStates(w as NonNullable<typeof w>, TEXTS.hu)).toBe(
-      "kapható → 18:20 kapható→zárva (-40 perc) → zárva",
-    );
-    expect(windowStates({ ...(w as NonNullable<typeof w>), changes: [], endState: null }, TEXTS.en)).toBe(
-      "on sale → no change → running",
-    );
   });
 });
 
@@ -187,7 +179,7 @@ describe("page", () => {
   });
 
   it("names every sale outcome", () => {
-    const sale = { status: "sold", hours: 3, last: null } as Parameters<typeof verdict>[0];
+    const sale = { status: "sold", hours: 3, opened: null, last: null } as Parameters<typeof verdict>[0];
     const hu = TEXTS.hu;
     expect(verdict(sale, hu).text).toBe("elfogyott 3 óra alatt");
     expect(verdict({ ...sale, status: "kickoff", last: 5 }, hu).text).toBe("kezdéskor zárult, 5 hely maradt");
@@ -211,18 +203,23 @@ describe("whole page", () => {
       "808 esemény",
       "Nyitás a meccs előtt",
       "MTK – Újpest FC",
-      "elfogyott 972 óra alatt",
+      "elfogyott 1 hónap, 9 nap és 12 óra alatt",
       "kezdéskor zárult, 68 hely maradt",
       "Fenntartott szektorok",
-      "lezárva → 18:04",
       "Újpest FC · 808 esemény",
       'id="data"',
     ])
       expect(page).toContain(text);
     expect(page).not.toMatch(/\{\{\w+\}\}/);
+    expect(page).not.toMatch(/kickoff_window|"unlisted"/);
     expect(page.length).toBeLessThan(150_000);
     const english = renderBody(data, { ...CONFIG, language: "en" }).text;
-    for (const text of ["When ticket sales open", "sold out in 972 h", "808 events", "Budapest time"])
+    for (const text of [
+      "When ticket sales open",
+      "sold out in 1 month, 9 days, 12 hours",
+      "808 events",
+      "Budapest time",
+    ])
       expect(english).toContain(text);
   });
 });

@@ -1,5 +1,5 @@
 import { type EventRow, num } from "./events.ts";
-import { localParts, parseUtc, roundHalfEven, stamp, TIME_ZONE } from "./time.ts";
+import { parseUtc } from "./time.ts";
 
 /** One match on one listing: the rows of a sale share it. */
 export const matchKey = (r: EventRow) => `${r.club}\u0000${r.fixture_id}`;
@@ -122,71 +122,4 @@ export function reopenings(rows: readonly EventRow[]): Reopening[] {
     }
   }
   return result.sort((a, b) => a.row.t.getTime() - b.row.t.getTime());
-}
-
-/** A state change inside a kickoff window, with its minutes from kickoff when that is known. */
-export interface WindowChange {
-  at: string;
-  from: string;
-  to: string;
-  minutes: number | null;
-}
-
-/** A kickoff window: the away state at its start and end, and every change inside it. */
-export interface KickoffWindow {
-  match: string;
-  kickoff: string | null;
-  /** Its local start and end, HH:MM. */
-  from: string;
-  to: string;
-  /** How often it checked, e.g. "5 min"; "" when the event does not say. */
-  every: string;
-  startState: string;
-  changes: WindowChange[];
-  /** The state when it ended; null while it runs. */
-  endState: string | null;
-}
-
-/**
- * Per kickoff window (kickoff_window_started; detail "<start> - <end> every N min"): changes
- * inside it are measured at the window's interval, those outside only at the club's own.
- */
-export function kickoffWindows(rows: readonly EventRow[], zone = TIME_ZONE): KickoffWindow[] {
-  const changes = new Map<string, EventRow[]>();
-  const ended = new Map<string, EventRow>();
-  for (const r of rows) {
-    if (r.event === "guest_state") changes.set(matchKey(r), [...(changes.get(matchKey(r)) ?? []), r]);
-    else if (r.event === "kickoff_window_ended") ended.set(matchKey(r), r);
-  }
-  const result: KickoffWindow[] = [];
-  for (const r of rows) {
-    if (r.event !== "kickoff_window_started") continue;
-    const detail = r.detail;
-    const cut = detail.indexOf(" every ");
-    const span = cut < 0 ? detail : detail.slice(0, cut);
-    const dash = span.indexOf(" - ");
-    const start = parseUtc(dash < 0 ? span : span.slice(0, dash));
-    const end = parseUtc(dash < 0 ? "" : span.slice(dash + 3));
-    if (!start || !end) continue;
-    const k = kickoff(r);
-    const last = ended.get(matchKey(r));
-    result.push({
-      match: matchName(r),
-      kickoff: stamp(k, zone),
-      from: localParts(start, zone).time,
-      to: localParts(end, zone).time,
-      every: cut < 0 ? "" : detail.slice(cut + " every ".length),
-      startState: r.state,
-      changes: (changes.get(matchKey(r)) ?? [])
-        .filter((c) => c.t >= start && c.t <= end)
-        .map((c) => ({
-          at: localParts(c.t, zone).time,
-          from: c.prev_state,
-          to: c.state,
-          minutes: k ? roundHalfEven((c.t.getTime() - k.getTime()) / 60_000) : null,
-        })),
-      endState: last ? last.state : null,
-    });
-  }
-  return result;
 }

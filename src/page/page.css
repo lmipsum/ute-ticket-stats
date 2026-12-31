@@ -100,7 +100,7 @@ h2 {
 }
 .hbar {
   display: grid;
-  grid-template-columns: minmax(0, 40%) 1fr 3em;
+  grid-template-columns: minmax(0, 35%) 1fr auto;
   gap: 8px;
   align-items: center;
   font-size: 12px;

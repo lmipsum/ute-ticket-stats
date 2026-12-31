@@ -1,28 +1,22 @@
 import { median } from "d3-array";
-import type { KickoffWindow } from "./aggregate.ts";
 import type { Config } from "./config.ts";
 import type { Opening, PageData, SaleView } from "./data.ts";
+import { daysText, hoursText } from "./duration.ts";
 import { html, type Markup, raw } from "./html.ts";
 import { type ClientTexts, TEXTS, type Texts } from "./texts.ts";
 import { shown } from "./time.ts";
 
+/** A stamp as an instant to count calendar months from; its zone does not matter for that. */
+const from = (stamp: string | null) => (stamp ? new Date(`${stamp}:00Z`) : undefined);
+const took = (hours: number | null, start: string | null, t: Texts) =>
+  hours === null ? null : hoursText(hours, t.locale, from(start));
+
 /** A sale's outcome in words, and whether its tickets can still be bought. */
 export function verdict(s: SaleView, t: Texts): { text: string; open: boolean } {
-  if (s.status === "sold") return { text: t.verdict.sold(s.hours), open: false };
+  if (s.status === "sold") return { text: t.verdict.sold(took(s.hours, s.opened, t) ?? ""), open: false };
   if (s.status === "kickoff") return { text: t.verdict.kickoff(s.last), open: false };
   if (s.status === "open") return { text: t.verdict.open, open: true };
   return { text: t.verdict.noData, open: false };
-}
-
-/** A kickoff window's states in words: at its start, its changes, at its end. */
-export function windowStates(w: KickoffWindow, t: Texts): string {
-  const state = (s: string) => t.states[s] ?? s;
-  const changes = w.changes.map(
-    (c) =>
-      `${c.at} ${state(c.from || "?")}→${state(c.to)}${c.minutes === null ? "" : t.windows.minutes(c.minutes)}`,
-  );
-  const end = w.endState === null ? t.windows.running : state(w.endState || "–");
-  return `${state(w.startState || "–")} → ${changes.join(", ") || t.windows.noChange} → ${end}`;
 }
 
 /** A table; `numeric` lists the columns aligned right as numbers. */
@@ -43,8 +37,8 @@ function tiles(d: PageData, t: Texts): Markup {
   const items: [string | number, string][] = [
     [d.matches, t.tiles.matches],
     [d.away.length, t.tiles.sales],
-    [sold.length ? `${(median(sold) ?? 0).toFixed(0)} ${t.tiles.hours}` : "–", t.tiles.hoursToSellOut],
-    [days.length ? `${(median(days) ?? 0).toFixed(0)} ${t.tiles.days}` : "–", t.tiles.daysBefore],
+    [sold.length ? hoursText(median(sold) ?? 0, t.locale) : "–", t.tiles.hoursToSellOut],
+    [days.length ? daysText(median(days) ?? 0, t.locale) : "–", t.tiles.daysBefore],
   ];
   return html`<div class="tiles">${items.map(([v, l]) => html`<div class="tile"><b>${v}</b><span>${l}</span></div>`)}</div>`;
 }
@@ -59,7 +53,7 @@ function barsByClub(openings: readonly Opening[], t: Texts): Markup {
   const max = Math.max(...clubs.map((c) => c.v), 1);
   return html`<div class="hbars">${clubs.map(
     (c) =>
-      html`<div class="hbar" data-tip="${t.opening(c.club, c.n, c.v)}"><span class="label">${c.club}</span><span class="track"><i style="width:${((100 * c.v) / max).toFixed(1)}%"></i></span><span class="val">${c.v}</span></div>`,
+      html`<div class="hbar" data-tip="${t.opening(c.club, c.n, daysText(c.v, t.locale))}"><span class="label">${c.club}</span><span class="track"><i style="width:${((100 * c.v) / max).toFixed(1)}%"></i></span><span class="val">${daysText(c.v, t.locale)}</span></div>`,
   )}</div>`;
 }
 
@@ -88,7 +82,11 @@ function openings(d: PageData, t: Texts): Markup {
   )}</div><div class="panel"><h3>${t.openings.byDay}</h3>${columns(t.days, days, t)}</div></div>
 <details><summary>${t.openings.table}</summary>${table(
     t.openings.columns,
-    d.openings.map((o) => [o.match, shown(o.at), o.days?.toFixed(1)]),
+    d.openings.map((o) => [
+      o.match,
+      shown(o.at),
+      o.days === null ? null : daysText(o.days, t.locale, from(o.at)),
+    ]),
     [2],
   )}</details>`;
 }
@@ -111,7 +109,7 @@ export function renderBody(d: PageData, config: Config): Markup {
     s.match,
     shown(s.opened),
     s.gone ? shown(s.gone) : verdict(s, t).text,
-    s.hours,
+    took(s.hours, s.opened, t),
     s.max,
   ];
   const meta = d.count
@@ -126,19 +124,14 @@ ${section(t.reserved.heading, d.reserved, () => table(t.reserved.columns, d.rese
 ${section(t.reopenings.heading, d.reopenings, () =>
   table(
     t.reopenings.columns,
-    d.reopenings.map((r) => [r.match, shown(r.at), r.max, shown(r.gone), r.hours ?? t.reopenings.stillOn]),
-    [2, 4],
-  ),
-)}
-${section(t.windows.heading, d.windows, () =>
-  table(
-    t.windows.columns,
-    d.windows.map((w) => [
-      w.match,
-      shown(w.kickoff),
-      `${w.from}–${w.to} (${w.every || "?"})`,
-      windowStates(w, t),
+    d.reopenings.map((r) => [
+      r.match,
+      shown(r.at),
+      r.max,
+      shown(r.gone),
+      took(r.hours, r.at, t) ?? t.reopenings.stillOn,
     ]),
+    [2, 4],
   ),
 )}
 ${section(
@@ -150,6 +143,12 @@ ${section(
 )}
 <footer>${t.footer(shown(d.generated))}</footer>`;
 }
+
+/**
+ * Events the list leaves out; they stay in the event files. A kickoff window is the watcher's own
+ * schedule, and a match taken off a listing carries nothing but its id.
+ */
+const HIDDEN_EVENTS = new Set(["kickoff_window_started", "kickoff_window_ended", "unlisted"]);
 
 /** The data and texts the client needs: the sales' seat series and the event list. */
 export function clientData(d: PageData, config: Config) {
@@ -167,7 +166,7 @@ export function clientData(d: PageData, config: Config) {
   };
   return {
     away: d.away.map((s) => ({ match: s.match, kickoff: s.kickoff, series: s.series })),
-    events: d.events,
+    events: d.events.filter(([, event]) => !HIDDEN_EVENTS.has(event)),
     texts,
   };
 }
