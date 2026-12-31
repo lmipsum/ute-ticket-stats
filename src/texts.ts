@@ -23,6 +23,12 @@ export interface ClientTexts {
   sellPoint: string;
   /** An axis tick of days since opening: {n}. */
   dayTick: string;
+  play: string;
+  /** The countdown to the next match's kickoff: {left} is the time left, in words. */
+  countdown: string;
+  started: string;
+  share: string;
+  copied: string;
   loading: string;
   loadFailed: string;
   retry: string;
@@ -73,6 +79,16 @@ export interface Texts extends ClientTexts {
   };
   reserved: { heading: string; columns: string[] };
   reopenings: { heading: string; columns: string[]; stillOn: string };
+  nextMatch: { heading: string; notOnSale: string; seats: (n: number) => string };
+  expected: { heading: string; row: (date: string, before: string) => string; note: string };
+  timeline: {
+    heading: string;
+    sold: string;
+    kickoff: string;
+    tip: (match: string, opened: string, end: string) => string;
+  };
+  season: { heading: string; tip: (date: string, n: number) => string };
+  nav: string;
   eventsHeading: string;
   searchMatch: string;
   eventFilter: string;
@@ -118,6 +134,11 @@ export const TEXTS: Record<Language, Texts> = {
     seatTitle: "Eladott hányad a nyitás óta",
     sellPoint: "{seats} szabad hely · {sold}% eladva · {after} a nyitás után",
     dayTick: "{n}. nap",
+    play: "Lejátszás",
+    countdown: "{left} a kezdésig",
+    started: "a meccs elkezdődött",
+    share: "Link megosztása",
+    copied: "Link másolva",
     noSeats: "Még nincs helyszám.",
     loading: "Betöltés…",
     loadFailed: "Nem sikerült betölteni.",
@@ -169,6 +190,27 @@ export const TEXTS: Record<Language, Texts> = {
       columns: ["Meccs", "Újra kapható", "Szabad hely (max)", "Újra elfogyott", "Időtartam"],
       stillOn: "még kapható",
     },
+    nextMatch: {
+      heading: "Következő idegenbeli meccs",
+      notOnSale: "még nem árulják",
+      seats: (n) => `${n} szabad hely`,
+    },
+    expected: {
+      heading: "Várható nyitás",
+      row: (date, before) => `kb. ${date} (${before} a meccs előtt)`,
+      note: "Becslés a hazai klub eddigi nyitásaiból.",
+    },
+    timeline: {
+      heading: "Árusítási idővonal",
+      sold: "elfogyott",
+      kickoff: "kezdés",
+      tip: (match, opened, end) => `${match}: ${opened} – ${end}`,
+    },
+    season: {
+      heading: "Események napról napra",
+      tip: (date, n) => `${date}: ${n} esemény`,
+    },
+    nav: "Szakaszok",
     eventsHeading: "Események",
     searchMatch: "Meccs keresése",
     eventFilter: "Esemény",
@@ -189,6 +231,11 @@ export const TEXTS: Record<Language, Texts> = {
     seatTitle: "Share sold since opening",
     sellPoint: "{seats} free seats · {sold}% sold · {after} after opening",
     dayTick: "day {n}",
+    play: "Play",
+    countdown: "{left} to kickoff",
+    started: "the match has started",
+    share: "Share link",
+    copied: "Link copied",
     noSeats: "No seat counts yet.",
     loading: "Loading…",
     loadFailed: "Could not load.",
@@ -240,6 +287,27 @@ export const TEXTS: Record<Language, Texts> = {
       columns: ["Match", "On sale again", "Free seats (max)", "Sold out again", "Lasted"],
       stillOn: "still on sale",
     },
+    nextMatch: {
+      heading: "Next away match",
+      notOnSale: "not on sale yet",
+      seats: (n) => `${n} free seats`,
+    },
+    expected: {
+      heading: "Expected opening",
+      row: (date, before) => `around ${date} (${before} before the match)`,
+      note: "Estimated from the home club's earlier openings.",
+    },
+    timeline: {
+      heading: "Sales timeline",
+      sold: "sold out",
+      kickoff: "kickoff",
+      tip: (match, opened, end) => `${match}: ${opened} – ${end}`,
+    },
+    season: {
+      heading: "Events day by day",
+      tip: (date, n) => `${date}: ${n} events`,
+    },
+    nav: "Sections",
     eventsHeading: "Events",
     searchMatch: "Search a match",
     eventFilter: "Event",

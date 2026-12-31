@@ -1,20 +1,18 @@
+import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { reopenings, saleEndedAtKickoff, sellOuts } from "../src/aggregate.ts";
+import { calendar, sparkline, timeline } from "../src/charts.ts";
+import { clientData } from "../src/client-data.ts";
 import { type Config, type ConfigError, loadConfig, parseConfig } from "../src/config.ts";
 import { pageData } from "../src/data.ts";
 import { daysText, durationText, hoursText } from "../src/duration.ts";
 import { type EventRow, num, orderEvents, parseEvents } from "../src/events.ts";
 import { escapeHtml, html, raw } from "../src/html.ts";
+import { table, verdict } from "../src/markup.ts";
+import { HISTOGRAM_MIN_OPENINGS, SPREAD_MIN_OPENINGS } from "../src/openings.ts";
 import { renderPage, scriptJson } from "../src/page.ts";
-import {
-  clientData,
-  HISTOGRAM_MIN_OPENINGS,
-  renderBody,
-  SCATTER_MIN_SALES,
-  SPREAD_MIN_OPENINGS,
-  table,
-  verdict,
-} from "../src/render.ts";
+import { renderBody } from "../src/render.ts";
+import { SCATTER_MIN_SALES, slug } from "../src/sales.ts";
 import { TEXTS } from "../src/texts.ts";
 import { localParts, parseUtc, roundHalfEven, shown, stamp } from "../src/time.ts";
 
@@ -239,7 +237,8 @@ describe("whole page", () => {
       /kickoff_window|boost_|"(unlisted|notified|observed|guest_baseline)"/,
     );
     // The page carries the summaries; the event months and seat series come as files it names.
-    expect(page.length).toBeLessThan(40_000);
+    // What a phone downloads is the compressed page: it has to stay small.
+    expect(gzipSync(page).length).toBeLessThan(20_000);
     expect(files.filter((f) => f.path.startsWith("data/events-"))).toHaveLength(3);
     expect(files.filter((f) => f.path.startsWith("data/seats-"))).toHaveLength(5);
     for (const f of files) expect(page).toContain(f.path);
@@ -304,5 +303,88 @@ describe("charts that need data", () => {
     for (const title of [TEXTS.hu.openings.histogram, TEXTS.hu.openings.spread, TEXTS.hu.sales.scatter])
       expect(body).toContain(title);
     expect(body.match(/class="pt"/g)).toHaveLength(SCATTER_MIN_SALES);
+  });
+});
+
+describe("what comes next", () => {
+  const rows = orderEvents([
+    csv(
+      `2026-12-01T10:00:00Z,1,listed,ztefc,ztefc,ZTE FC,f9,Home FC,Away FC,Liga,Arena,2027-02-01T18:00:00Z,62,,,,,`,
+      `2026-12-02T10:00:00Z,1,listed,ztefc,ztefc,ZTE FC,f8,Other FC,Away FC,Liga,Pitch,2027-01-20T18:00:00Z,49,,,,,`,
+      `2026-12-03T10:00:00Z,1,free_seats,ztefc,ztefc,ZTE FC,f8,Other FC,Away FC,Liga,Pitch,2027-01-20T18:00:00Z,48,,open,,40,`,
+      `2026-12-03T10:00:00Z,1,listed,ztefc,ztefc,ZTE FC,f7,Away FC,Visitor FC,Liga,Home,2027-01-10T18:00:00Z,38,,,,,`,
+      `2026-11-01T10:00:00Z,1,listed,ztefc,ztefc,ZTE FC,f6,Home FC,Away FC,Liga,Arena,2026-11-30T18:00:00Z,29,,,,,`,
+    ),
+  ]);
+  const now = new Date("2026-12-31T12:00:00Z");
+
+  it("lists the team's away matches still to come, the soonest first, with their latest state", () => {
+    const coming = pageData(rows, now, "Europe/Budapest", "Away FC").upcoming;
+    expect(coming.map((m) => [m.match, m.state, m.seats])).toEqual([
+      ["Other FC – Away FC", "open", 40],
+      ["Home FC – Away FC", "", null],
+    ]);
+  });
+
+  it("shows the next match first and guesses openings from the home club's past ones", () => {
+    const data = pageData(rows, now, "Europe/Budapest", "Away FC");
+    const openings = [
+      { club: "Home FC", match: "x", at: "2026-10-01T12:00", days: 10, hour: 12, weekday: 3 },
+    ];
+    const body = renderBody({ ...data, openings }, { ...CONFIG, team: "Away FC" }).text;
+    expect(body).toContain('<p class="match">Other FC – Away FC</p>');
+    expect(body).toContain("kapható · 40 szabad hely");
+    expect(body).toContain('class="countdown" data-at="2027-01-20T18:00:00Z"');
+    // 10 days before the 2027-02-01 kickoff of the one not on sale yet.
+    expect(body).toContain("kb. 2027-01-22 (10 nap a meccs előtt)");
+    const english = renderBody({ ...data, openings }, { ...CONFIG, team: "Away FC", language: "en" }).text;
+    for (const text of [
+      "on sale · 40 free seats",
+      "around 2027-01-22 (10 days before the match)",
+      "Sales timeline",
+    ])
+      expect(english).toContain(text);
+  });
+
+  it("links the sections it has, and names each sale for its address", () => {
+    const body = renderBody(pageData(rows, now, "Europe/Budapest", "Away FC"), CONFIG).text;
+    expect(body).toContain('<nav class="toc"');
+    expect(body).toContain('<a href="#season">');
+    expect(body).not.toContain('<a href="#reserved">');
+    expect(slug("Szeged-Csanád Grosics Akadémia – Újpest FC")).toBe(
+      "szeged-csanad-grosics-akademia-ujpest-fc",
+    );
+  });
+});
+
+describe("small charts", () => {
+  it("draw a sparkline from at most forty points, and nothing from one", () => {
+    const line = sparkline(
+      Array.from({ length: 200 }, (_, i) => 200 - i),
+      "x",
+    ).text;
+    expect(line.match(/points="([^"]*)"/)?.[1]?.split(" ")).toHaveLength(41);
+    expect(sparkline([5], "x").text).toBe("");
+  });
+
+  it("lay spans on one time axis and days on a calendar of weeks", () => {
+    const spans = timeline(
+      [
+        { label: "A", start: 0, end: 100, mark: 50, tip: "a" },
+        { label: "B", start: 50, end: 200, mark: null, tip: "b" },
+      ],
+      [{ at: 100, label: "x" }],
+    ).text;
+    expect(spans).toContain("left:0.0%;width:50.0%");
+    expect(spans).toContain('<u style="left:25.0%">');
+    const days = calendar(
+      "2026-12-02",
+      "2026-12-08",
+      new Map([["2026-12-03", { value: 2, tip: "t" }]]),
+      TEXTS.hu.days,
+    ).text;
+    // Monday 1 December starts the first week: one day before the range, outside it.
+    expect(days.match(/<i /g)).toHaveLength(14);
+    expect(days).toContain('data-tip="t"');
   });
 });

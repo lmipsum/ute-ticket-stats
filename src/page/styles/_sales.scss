@@ -1,0 +1,61 @@
+@use "mixins" as *;
+
+.sales {
+  @include plain-list;
+  margin-bottom: 8px;
+
+  li {
+    margin-bottom: 6px;
+  }
+
+  .t {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+
+    b {
+      @include ellipsis;
+      font-weight: 600;
+    }
+  }
+
+  .s {
+    @include quiet;
+    display: block;
+  }
+}
+
+.pick {
+  all: unset;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line);
+  padding: 8px 10px;
+
+  .open > & {
+    border-left-color: var(--accent);
+  }
+
+  .on > & {
+    border-left-color: var(--accent);
+    background: var(--soft);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+}
+
+.badge {
+  font-size: 12px;
+  white-space: nowrap;
+
+  &.open {
+    color: var(--accent);
+    font-weight: 600;
+  }
+}

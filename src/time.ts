@@ -46,6 +46,9 @@ export function localParts(
   };
 }
 
+/** A local "YYYY-MM-DDTHH:MM" stamp read as if it were UTC: right for distances and order between stamps. */
+export const stampInstant = (stamp: string) => new Date(`${stamp}:00Z`);
+
 /** A stamp as text: "YYYY-MM-DD HH:MM", or a dash when there is none. */
 export const shown = (t: string | null | undefined) => (t ? t.replace("T", " ") : "–");
 

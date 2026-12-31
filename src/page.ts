@@ -1,10 +1,12 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { build, transform } from "esbuild";
+import { build } from "esbuild";
+import { compile } from "sass";
+import { clientData, type DataFile } from "./client-data.ts";
 import type { Config } from "./config.ts";
 import type { PageData } from "./data.ts";
 import { escapeHtml } from "./html.ts";
-import { clientData, type DataFile, renderBody } from "./render.ts";
+import { renderBody } from "./render.ts";
 import type { Seller } from "./sellers.ts";
 
 const asset = (name: string) => readFile(new URL(`./page/${name}`, import.meta.url), "utf8");
@@ -36,8 +38,10 @@ export async function renderPage(
   script: string,
   sellers: Readonly<Record<string, Seller>> = {},
 ): Promise<{ html: string; files: DataFile[] }> {
-  const [shell, css] = await Promise.all([asset("page.html"), asset("page.css")]);
-  const style = (await transform(css, { loader: "css", minify: true })).code.trim();
+  const shell = await asset("page.html");
+  const style = compile(fileURLToPath(new URL("./page/page.scss", import.meta.url)), {
+    style: "compressed",
+  }).css;
   const client = clientData(data, config, sellers);
   const slots: Record<string, string> = {
     language: config.language,

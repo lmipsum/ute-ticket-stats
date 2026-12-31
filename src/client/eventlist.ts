@@ -1,5 +1,5 @@
 // The event list: newest first, filtered, a page at a time, its months loaded as needed.
-import type { EventRow } from "../render.ts";
+import type { EventRow } from "../client-data.ts";
 import { shown } from "../time.ts";
 import { $, data, esc, failed, fill, load, T } from "./common.ts";
 
@@ -10,11 +10,11 @@ const PAGE_SIZE = 25;
  * the pages reach them; a filter needs every month, so it loads them all first.
  */
 export function eventList(): void {
-  if (!document.getElementById("events")) return;
+  if (!document.getElementById("event-rows")) return;
   const fEvent = $<HTMLSelectElement>("fEvent");
   const fSeller = $<HTMLSelectElement>("fSeller");
   const fText = $<HTMLInputElement>("fText");
-  const list = $("events");
+  const list = $("event-rows");
   const options = (all: string, values: string[], names: Record<string, string> = {}) =>
     `<option value="">${all}</option>${values.map((v) => `<option value="${esc(v)}">${esc(names[v] ?? v)}</option>`).join("")}`;
   fEvent.innerHTML = options(T.allEvents, data.kinds, T.events);

@@ -34,6 +34,7 @@
     "@types/d3-dsv": "3.0.7",
     "@types/node": "24.19.5",
     "@vitest/coverage-v8": "5.1.2",
+    "sass": "1.109.0",
     "typescript": "7.1.2",
     "vitest": "5.1.2"
   }

@@ -1,0 +1,88 @@
+@use "tokens" as *;
+@use "mixins" as *;
+
+// Scroll reveal (client/reveal.ts marks the elements): only when motion is welcome.
+@include motion {
+  .reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition:
+      opacity 0.6s ease,
+      transform 0.6s ease;
+
+    &.in {
+      opacity: 1;
+      transform: none;
+    }
+
+    .hbar i,
+    .split i {
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.9s $ease-out 0.15s;
+    }
+
+    .col i {
+      transform: scaleY(0);
+      transform-origin: bottom;
+      transition: transform 0.9s $ease-out 0.15s;
+    }
+
+    &.in .hbar i,
+    &.in .split i,
+    &.in .col i {
+      transform: none;
+    }
+
+    .heat i {
+      opacity: 0;
+      transition: opacity 0.4s ease calc(var(--c) * 25ms);
+    }
+
+    &.in .heat i {
+      opacity: 1;
+    }
+
+    .pt {
+      opacity: 0;
+      transition: opacity 0.5s ease 0.3s;
+    }
+
+    &.in .pt {
+      opacity: 1;
+    }
+  }
+
+  .draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw 1.2s ease forwards;
+  }
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@include motion {
+  .reveal .timeline .track i {
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.9s $ease-out 0.15s;
+  }
+
+  .reveal.in .timeline .track i {
+    transform: none;
+  }
+
+  .reveal .cal i {
+    opacity: 0;
+    transition: opacity 0.5s ease 0.1s;
+  }
+
+  .reveal.in .cal i {
+    opacity: 1;
+  }
+}

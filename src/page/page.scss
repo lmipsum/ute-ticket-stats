@@ -1,0 +1,10 @@
+// The page's styles, one partial per concern (styles/); page.ts compiles them.
+@use "styles/tokens";
+@use "styles/base";
+@use "styles/layout";
+@use "styles/nav";
+@use "styles/next";
+@use "styles/charts";
+@use "styles/sales";
+@use "styles/events";
+@use "styles/motion";

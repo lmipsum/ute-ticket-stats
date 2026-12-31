@@ -1,0 +1,28 @@
+// The accent mixed toward the background by --a: shades of the one colour instead of new ones.
+@mixin shade {
+  background: color-mix(in oklch, var(--accent) var(--a), var(--bg));
+}
+
+@mixin ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@mixin quiet($size: 12px) {
+  color: var(--muted);
+  font-size: $size;
+}
+
+@mixin plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+// Only when the visitor has not asked for reduced motion.
+@mixin motion {
+  @media (prefers-reduced-motion: no-preference) {
+    @content;
+  }
+}

@@ -1,0 +1,292 @@
+@use "mixins" as *;
+
+// Horizontal bars, and the box plot drawn on the same track.
+.hbar {
+  display: grid;
+  grid-template-columns: minmax(0, 35%) 1fr auto;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+  margin: 4px 0;
+
+  .label {
+    @include ellipsis;
+    text-align: right;
+  }
+
+  .track {
+    height: 16px;
+  }
+
+  i {
+    display: block;
+    height: 100%;
+    min-width: 2px;
+    background: var(--accent);
+  }
+
+  .val {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &:hover i {
+    opacity: 0.75;
+  }
+}
+
+// The box plot: a whisker line from least to most, the box of the middle half, the median.
+.track.box {
+  position: relative;
+
+  b,
+  i,
+  u {
+    position: absolute;
+    top: 0;
+    height: 100%;
+  }
+
+  b {
+    top: 50%;
+    height: 2px;
+    background: var(--muted);
+  }
+
+  u {
+    width: 2px;
+    background: var(--bg);
+  }
+}
+
+// Vertical bars; the label has its own row, so a full-height bar cannot push it out of line.
+.cols {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: 2px;
+  height: 130px;
+  align-items: end;
+}
+
+.col {
+  height: 100%;
+  display: grid;
+  grid-template-rows: 1fr 18px;
+
+  .bar {
+    display: flex;
+    align-items: flex-end;
+    min-height: 0;
+  }
+
+  i {
+    display: block;
+    width: 100%;
+    background: var(--accent);
+  }
+
+  .tick {
+    @include quiet(11px);
+    height: 18px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: visible;
+  }
+
+  &:hover i {
+    opacity: 0.75;
+  }
+}
+
+// The weekday-by-hour heatmap: a label column, then a cell per hour, shaded by its count.
+.heat {
+  display: grid;
+  // minmax(0, 1fr): an hour label below must not widen its column.
+  grid-template-columns: 2.4em repeat(var(--cols), minmax(0, 1fr));
+  gap: 2px;
+  font-size: 11px;
+  align-items: center;
+
+  i {
+    @include shade;
+    aspect-ratio: 1;
+    outline: 1px solid var(--accent);
+    outline-offset: -1px;
+
+    &.zero {
+      background: var(--soft);
+      outline: none;
+    }
+  }
+
+  .hl,
+  .ht {
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .ht {
+    overflow: visible;
+  }
+}
+
+.split {
+  display: flex;
+  gap: 2px;
+  height: 22px;
+
+  i {
+    @include shade;
+  }
+}
+
+.legend {
+  @include plain-list;
+  @include quiet;
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+
+  i {
+    @include shade;
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    vertical-align: -1px;
+  }
+}
+
+svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+
+  text {
+    fill: var(--muted);
+    font-size: 11px;
+  }
+}
+
+.gridline {
+  stroke: var(--grid);
+}
+
+.axis {
+  stroke: var(--line);
+}
+
+.line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+
+  &.dim {
+    stroke: var(--muted);
+    stroke-width: 1.5;
+    opacity: 0.4;
+  }
+}
+
+.kick {
+  stroke: var(--fg);
+  stroke-dasharray: 3 3;
+  opacity: 0.5;
+}
+
+#dot,
+.pt {
+  fill: var(--accent);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+
+// A tiny trend line beside a sale or the next match.
+.spark {
+  display: inline-block;
+  vertical-align: middle;
+  margin-top: 4px;
+
+  polyline {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.5;
+  }
+}
+
+// The sales timeline: a row per sale on one time axis, its sell-out marked.
+.timeline {
+  font-size: 12px;
+
+  .span,
+  .axis-row {
+    display: grid;
+    grid-template-columns: minmax(0, 35%) 1fr;
+    gap: 8px;
+    align-items: center;
+    margin: 4px 0;
+  }
+
+  .label {
+    @include ellipsis;
+    text-align: right;
+  }
+
+  .track {
+    position: relative;
+    height: 12px;
+
+    i {
+      position: absolute;
+      top: 0;
+      height: 100%;
+      background: color-mix(in oklch, var(--accent) 35%, var(--bg));
+    }
+
+    u {
+      position: absolute;
+      top: -3px;
+      width: 3px;
+      height: 18px;
+      background: var(--accent);
+    }
+
+    em {
+      @include quiet(11px);
+      position: absolute;
+      font-style: normal;
+      transform: translateX(-50%);
+    }
+  }
+}
+
+// The season calendar: a column per week, a row per weekday, each day shaded by its events.
+.cal {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(8px, 1fr);
+  gap: 2px;
+  font-size: 10px;
+  overflow-x: auto;
+
+  .hl {
+    color: var(--muted);
+    padding-right: 4px;
+  }
+
+  i {
+    @include shade;
+    aspect-ratio: 1;
+
+    &.zero {
+      background: var(--soft);
+    }
+
+    &.out {
+      background: transparent;
+    }
+  }
+}

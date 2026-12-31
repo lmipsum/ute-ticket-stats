@@ -1,0 +1,85 @@
+@use "mixins" as *;
+
+// The next away match: the page's opening card, its edge in the accent while tickets can be bought.
+.next {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line);
+  padding: 12px 14px;
+  margin-bottom: 8px;
+
+  &.open {
+    border-left-color: var(--accent);
+  }
+
+  p {
+    margin: 2px 0;
+  }
+
+  .eyebrow {
+    @include quiet(11px);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .match {
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .state {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+  }
+
+  .countdown {
+    font-variant-numeric: tabular-nums;
+    font-size: 15px;
+    margin-top: 6px;
+  }
+}
+
+// A panel title with its buttons beside it, or below it where the title needs the width.
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 4px 8px;
+
+  h3 {
+    flex: 1 1 14em;
+  }
+
+  .actions {
+    display: flex;
+    gap: 4px;
+    flex: none;
+  }
+}
+
+button.ghost {
+  font-size: 12px;
+  padding: 3px 8px;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+.note {
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+
+// The chart and its title ease over to the new sale (View Transitions, where the browser has it).
+#seats {
+  view-transition-name: seats;
+}
+
+#seatTitle {
+  view-transition-name: seat-title;
+}
