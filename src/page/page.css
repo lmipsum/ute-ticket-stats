@@ -137,14 +137,18 @@ h2 {
 }
 .col {
   height: 100%;
+  display: grid;
+  grid-template-rows: 1fr 18px;
+}
+.col .bar {
   display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
+  align-items: flex-end;
+  min-height: 0;
 }
 .col i {
   width: 100%;
 }
-.col span {
+.col .tick {
   height: 18px;
   font-size: 11px;
   color: var(--muted);

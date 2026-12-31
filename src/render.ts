@@ -69,7 +69,7 @@ function columns(labels: string[], values: number[], t: Texts, every = 1): Marku
   const max = Math.max(...values, 1);
   return html`<div class="cols" style="--n:${labels.length}">${values.map(
     (v, i) =>
-      html`<div class="col" data-tip="${t.openingsAt(labels[i] ?? "", v)}"><i style="height:${((100 * v) / max).toFixed(1)}%"></i><span>${i % every === 0 ? labels[i] : ""}</span></div>`,
+      html`<div class="col" data-tip="${t.openingsAt(labels[i] ?? "", v)}"><span class="bar"><i style="height:${((100 * v) / max).toFixed(1)}%"></i></span><span class="tick">${i % every === 0 ? labels[i] : ""}</span></div>`,
   )}</div>`;
 }
 
