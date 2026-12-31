@@ -52,11 +52,20 @@ export const SPREAD_MIN_CLUBS = 2;
 export const SPREAD_MIN_OPENINGS = 5;
 export const SCATTER_MIN_SALES = 15;
 
-function openings(d: PageData, t: Texts): Markup {
+/** A panel with its title, or nothing when the chart has nothing to show. */
+const panel = (title: string, chart: Markup | null) =>
+  chart ? html`<div class="panel"><h3>${title}</h3>${chart}</div>` : html``;
+
+/** The opening days before kickoff, by home club. */
+function openingDays(openings: readonly Opening[]): Map<string, number[]> {
   const byClub = new Map<string, number[]>();
-  for (const o of d.openings)
-    if (o.days !== null) byClub.set(o.club, [...(byClub.get(o.club) ?? []), o.days]);
-  const clubs: Item[] = [...byClub]
+  for (const o of openings) if (o.days !== null) byClub.set(o.club, [...(byClub.get(o.club) ?? []), o.days]);
+  return byClub;
+}
+
+/** Each club's median opening before kickoff, the earliest first. */
+function clubMedians(byClub: ReadonlyMap<string, number[]>, t: Texts): Item[] {
+  return [...byClub]
     .map(([club, days]) => {
       const v = median(days) ?? 0;
       return {
@@ -67,35 +76,47 @@ function openings(d: PageData, t: Texts): Markup {
       };
     })
     .sort((a, b) => b.value - a.value);
-  const count = (weekday: number, hour: number) =>
-    d.openings.filter((o) => o.weekday === weekday && o.hour === hour).length;
-  const days = d.openings.map((o) => o.days).filter((x): x is number => x !== null);
-  const bins = Math.ceil((Math.max(...days, 0) + 1) / 7);
-  const histogram: Item[] = [...Array(bins).keys()].map((w) => {
+}
+
+/** The openings counted by week before kickoff. */
+function weeksBefore(days: readonly number[], t: Texts): Item[] {
+  const weeks = Math.ceil((Math.max(...days, 0) + 1) / 7);
+  return [...Array(weeks).keys()].map((w) => {
     const n = days.filter((x) => Math.floor(x / 7) === w).length;
     const label = t.openings.bin(w * 7, w * 7 + 6);
     return { label, value: n, text: String(n), tip: t.openingsAt(label, n) };
   });
+}
+
+function openings(d: PageData, t: Texts): Markup {
+  const byClub = openingDays(d.openings);
+  const days = [...byClub.values()].flat();
+  const count = (weekday: number, hour: number) =>
+    d.openings.filter((o) => o.weekday === weekday && o.hour === hour).length;
   const spread = [...byClub].filter(([, v]) => v.length >= SPREAD_MIN_OPENINGS);
-  return html`<div class="panel"><h3>${t.openings.byClub}</h3>${hbars(clubs)}</div>
-<div class="panel"><h3>${t.openings.heatmap}</h3>${heatmap(
+  return html`${panel(t.openings.byClub, hbars(clubMedians(byClub, t)))}
+${panel(
+  t.openings.heatmap,
+  heatmap(
     t.days,
     24,
     (r, c) => ({ value: count(r, c), tip: t.openingsAt(`${t.days[r]} ${c}:00`, count(r, c)) }),
     new Map([0, 6, 12, 18].map((h) => [h, `${h}:00`])),
-  )}</div>
-${days.length >= HISTOGRAM_MIN_OPENINGS ? html`<div class="panel"><h3>${t.openings.histogram}</h3>${columns(histogram)}</div>` : html``}
-${
+  ),
+)}
+${panel(t.openings.histogram, days.length >= HISTOGRAM_MIN_OPENINGS ? columns(weeksBefore(days, t)) : null)}
+${panel(
+  t.openings.spread,
   spread.length >= SPREAD_MIN_CLUBS
-    ? html`<div class="panel"><h3>${t.openings.spread}</h3>${boxPlot(
+    ? boxPlot(
         spread.map(([club, values]) => ({
           label: club,
           values,
           tip: t.opening(club, values.length, daysText(median(values) ?? 0, t.locale)),
         })),
-      )}</div>`
-    : html``
-}
+      )
+    : null,
+)}
 <details><summary>${t.openings.table}</summary>${table(
     t.openings.columns,
     d.openings.map((o) => [
@@ -105,6 +126,31 @@ ${
     ]),
     [2],
   )}</details>`;
+}
+
+/** How many sales ended each way. */
+function outcomes(away: readonly SaleView[], t: Texts): Item[] {
+  return (["sold", "kickoff", "open", "nodata"] as const).map((status) => {
+    const n = away.filter((s) => s.status === status).length;
+    const text = t.sales.count(n);
+    return { label: t.sales.outcome[status], value: n, text, tip: `${t.sales.outcome[status]}: ${text}` };
+  });
+}
+
+/** Per sold-out sale: its days of opening before kickoff against its hours to sell out. */
+function openingAgainstSellOut(sold: readonly SaleView[], openings: readonly Opening[], t: Texts) {
+  const before = new Map(openings.map((o) => [o.match, o.days]));
+  return sold.flatMap((s) => {
+    const days = before.get(s.match);
+    if (typeof days !== "number") return [];
+    return [
+      {
+        x: days,
+        y: s.hours ?? 0,
+        tip: `${s.match}: ${daysText(days, t.locale)} · ${took(s.hours, s.opened, t)}`,
+      },
+    ];
+  });
 }
 
 function sales(d: PageData, t: Texts): Markup {
@@ -117,23 +163,7 @@ function sales(d: PageData, t: Texts): Markup {
       tip: s.match,
     }))
     .sort((a, b) => a.value - b.value);
-  const outcomes: Item[] = (["sold", "kickoff", "open", "nodata"] as const).map((status) => {
-    const n = d.away.filter((s) => s.status === status).length;
-    return {
-      label: t.sales.outcome[status],
-      value: n,
-      text: t.sales.count(n),
-      tip: `${t.sales.outcome[status]}: ${t.sales.count(n)}`,
-    };
-  });
-  const before = new Map(d.openings.map((o) => [o.match, o.days]));
-  const points = sold
-    .filter((s) => typeof before.get(s.match) === "number")
-    .map((s) => ({
-      x: before.get(s.match) as number,
-      y: s.hours ?? 0,
-      tip: `${s.match}: ${daysText(before.get(s.match) as number, t.locale)} · ${took(s.hours, s.opened, t)}`,
-    }));
+  const points = openingAgainstSellOut(sold, d.openings, t);
   return html`<ul class="sales">${d.away.map((s, i) => {
     const v = verdict(s, t);
     const detail =
@@ -142,16 +172,15 @@ function sales(d: PageData, t: Texts): Markup {
     return html`<li data-i="${i}" class="${v.open ? "open" : ""}"><button type="button" class="pick"><span class="t"><b>${s.match}</b><span class="badge${v.open ? " open" : ""}">${v.text}</span></span><span class="s">${detail}</span></button></li>`;
   })}</ul>
 <div class="panel"><h3 id="seatTitle">${t.seatTitle}</h3><div id="seats"></div></div>
-<div class="panel"><h3>${t.sales.outcomes}</h3>${splitBar(outcomes)}</div>
-${times.length ? html`<div class="panel"><h3>${t.sales.sellOutTimes}</h3>${hbars(times)}</div>` : html``}
-${
-  points.length >= SCATTER_MIN_SALES
-    ? html`<div class="panel"><h3>${t.sales.scatter}</h3>${scatter(points, t.sales.daysBefore, t.sales.hoursToSellOut)}</div>`
-    : html``
-}`;
+${panel(t.sales.outcomes, splitBar(outcomes(d.away, t)))}
+${panel(t.sales.sellOutTimes, times.length ? hbars(times) : null)}
+${panel(
+  t.sales.scatter,
+  points.length >= SCATTER_MIN_SALES ? scatter(points, t.sales.daysBefore, t.sales.hoursToSellOut) : null,
+)}`;
 }
 
-/** The page body: everything except the parts the client draws (seat chart, event list). */
+/** The page body: everything except the parts the client draws (sell-through chart, event list). */
 export function renderBody(d: PageData, config: Config): Markup {
   const t = TEXTS[config.language];
   const saleRow = (s: SaleView) => [

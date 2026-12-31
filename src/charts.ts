@@ -21,12 +21,12 @@ export function hbars(items: readonly Item[]): Markup {
   )}</div>`;
 }
 
-/** Vertical bars as HTML: counts per bin, `every` nth label shown. */
-export function columns(items: readonly Item[], every = 1): Markup {
+/** Vertical bars as HTML: counts per bin, each labelled under its bar. */
+export function columns(items: readonly Item[]): Markup {
   const max = Math.max(...items.map((i) => i.value), 0);
   return html`<div class="cols" style="--n:${items.length}">${items.map(
-    (i, n) =>
-      html`<div class="col" data-tip="${i.tip}"><span class="bar"><i style="height:${percent(i.value, max)}%"></i></span><span class="tick">${n % every === 0 ? i.label : ""}</span></div>`,
+    (i) =>
+      html`<div class="col" data-tip="${i.tip}"><span class="bar"><i style="height:${percent(i.value, max)}%"></i></span><span class="tick">${i.label}</span></div>`,
   )}</div>`;
 }
 
@@ -44,10 +44,10 @@ export function heatmap(
   const max = Math.max(...cells.flat().map((c) => c.value), 0);
   return html`<div class="heat" style="--cols:${cols}">${rows.map(
     (label, r) =>
-      html`<span class="hl">${label}</span>${(cells[r] ?? []).map((c) =>
+      html`<span class="hl">${label}</span>${(cells[r] ?? []).map((c, col) =>
         c.value
-          ? html`<i data-tip="${c.tip}" style="--a:${percent(c.value, max)}%"></i>`
-          : html`<i class="zero" data-tip="${c.tip}"></i>`,
+          ? html`<i data-tip="${c.tip}" style="--a:${percent(c.value, max)}%;--c:${col}"></i>`
+          : html`<i class="zero" data-tip="${c.tip}" style="--c:${col}"></i>`,
       )}`,
   )}<span></span>${[...Array(cols).keys()].map((c) => html`<span class="ht">${ticks.get(c) ?? ""}</span>`)}</div>`;
 }
@@ -56,12 +56,12 @@ export function heatmap(
 export function splitBar(items: readonly Item[]): Markup {
   const total = items.reduce((n, i) => n + i.value, 0);
   const parts = items.filter((i) => i.value);
+  // The accent from full to light, part by part: the parts stay apart without new colours.
+  const shade = (n: number) => `--a:${(100 - (70 * n) / Math.max(parts.length - 1, 1)).toFixed(0)}%`;
   return html`<div class="split">${parts.map(
-    (i, n) =>
-      html`<i data-tip="${i.tip}" style="width:${percent(i.value, total)}%;--a:${(100 - (70 * n) / Math.max(parts.length - 1, 1)).toFixed(0)}%"></i>`,
+    (i, n) => html`<i data-tip="${i.tip}" style="width:${percent(i.value, total)}%;${shade(n)}"></i>`,
   )}</div><ul class="legend">${parts.map(
-    (i, n) =>
-      html`<li><i style="--a:${(100 - (70 * n) / Math.max(parts.length - 1, 1)).toFixed(0)}%"></i>${i.label}: ${i.text}</li>`,
+    (i, n) => html`<li><i style="${shade(n)}"></i>${i.label}: ${i.text}</li>`,
   )}</ul>`;
 }
 

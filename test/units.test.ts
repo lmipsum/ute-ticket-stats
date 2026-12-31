@@ -204,6 +204,12 @@ describe("page", () => {
     expect(verdict({ ...sale, status: "kickoff", last: 0 }, hu).text).toBe("kezdéskor zárult");
     expect(verdict({ ...sale, status: "open" }, hu)).toEqual({ text: "kapható", open: true });
     expect(verdict({ ...sale, status: "nodata" }, TEXTS.en).text).toBe("no data");
+    expect([TEXTS.en.sales.count(1), TEXTS.en.sales.count(3), TEXTS.hu.sales.count(3)]).toEqual([
+      "1 sale",
+      "3 sales",
+      "3 árusítás",
+    ]);
+    expect([TEXTS.hu.openings.bin(0, 6), TEXTS.en.openings.bin(7, 13)]).toEqual(["0–6. nap", "days 7–13"]);
   });
 });
 
