@@ -1,12 +1,15 @@
-"""Builds README.md from events/*.csv (written by notixy, internal/stats).
+"""Builds the statistics page (public/index.html) from events/*.csv, written by
+the ticket watcher.
 
-Stdlib only; run by .github/workflows/report.yml. GitHub renders the Mermaid
-charts and tables of the README itself. Times are shown in Budapest time.
+Stdlib only; run by .github/workflows/page.yml, which publishes public/ on
+GitHub Pages. The figures go into the page as JSON; page/index.html draws them.
+Times are shown in Budapest time.
 """
 
 import csv
 import glob
-import statistics
+import json
+import os
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -15,7 +18,6 @@ try:
     LOCAL = ZoneInfo("Europe/Budapest")
 except ZoneInfoNotFoundError:  # no time zone data (e.g. Windows without tzdata): UTC then
     LOCAL = timezone.utc
-DAYS = ["H", "K", "Sze", "Cs", "P", "Szo", "V"]
 
 
 def load():
@@ -61,22 +63,6 @@ def club_name(r):
     """The home club, which opens the sale - not the listing it was seen on
     (jegymester-3017, Újpest's own list, shows every away match)."""
     return r.get("home") or r.get("club_label") or r.get("club") or "?"
-
-
-def chart(title, labels, values, y_title):
-    if not labels or not any(values):
-        return "_nincs még adat_\n"
-    quoted = ", ".join('"%s"' % l.replace('"', "'") for l in labels)
-    return ("```mermaid\nxychart-beta\n  title \"%s\"\n  x-axis [%s]\n  y-axis \"%s\"\n  bar [%s]\n```\n"
-            % (title, quoted, y_title, ", ".join("%g" % v for v in values)))
-
-
-def table(header, rows):
-    if not rows:
-        return "_nincs még adat_\n"
-    out = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
-    out += ["| " + " | ".join(str(c) for c in row) + " |" for row in rows]
-    return "\n".join(out) + "\n"
 
 
 def sale_openings(rows):
@@ -132,23 +118,6 @@ def sale_ended_at_kickoff(gone):
     k = kickoff(gone)
     return (gone.get("state") == "closed" and k is not None
             and (gone["t"] - k).total_seconds() >= -KICKOFF_CLOSE_MARGIN_S)
-
-
-def sell_out_row(opened, gone, seats, last, now):
-    """(match, first open, sold out, hours, most free seats) for the table."""
-    match = "%s – %s" % (opened.get("home"), opened.get("away"))
-    first = local(opened["t"]).strftime("%Y-%m-%d %H:%M")
-    most = "%d" % seats if seats is not None else "–"
-    k = kickoff(opened)
-    if gone and sale_ended_at_kickoff(gone):
-        left = " (%d hely maradt)" % last if last else ""
-        return match, first, "nem fogyott el: a meccs kezdetén zárult" + left, "–", most
-    if gone:
-        return (match, first, local(gone["t"]).strftime("%Y-%m-%d %H:%M"),
-                round((gone["t"] - opened["t"]).total_seconds() / 3600, 1), most)
-    if k is not None and k <= now:
-        return match, first, "–", "nincs adat (a meccs lement)", most
-    return match, first, "–", "még kapható / nincs adat", most
 
 
 def reopenings(rows):
@@ -220,78 +189,79 @@ def kickoff_windows(rows):
     return result
 
 
-def opening_charts(openings):
-    lines = []
-    per_club = defaultdict(list)
-    for r in openings:
-        d = num(r.get("days_before"))
-        if d is not None:
-            per_club[club_name(r)].append(d)
-    clubs = sorted(per_club, key=lambda c: statistics.median(per_club[c]), reverse=True)
-    lines.append(chart("Nyitás a meccs előtt (nap, medián)", clubs,
-                       [round(statistics.median(per_club[c]), 1) for c in clubs], "nap"))
-    hours = Counter(local(r["t"]).hour for r in openings)
-    lines.append(chart("Nyitás órája", ["%d" % h for h in range(24)], [hours.get(h, 0) for h in range(24)], "db"))
-    days = Counter(local(r["t"]).weekday() for r in openings)
-    lines.append(chart("Nyitás napja", DAYS, [days.get(i, 0) for i in range(7)], "db"))
-    lines.append(table(["Hazai klub", "Nyitások", "Medián (nap a meccs előtt)", "Legkorábban", "Legkésőbb"],
-                       [(c, len(per_club[c]), round(statistics.median(per_club[c]), 1),
-                         round(max(per_club[c]), 1), round(min(per_club[c]), 1)) for c in clubs]))
+def stamp(t):
+    """A time as the page shows it: Budapest wall clock, to the minute."""
+    return local(t).strftime("%Y-%m-%dT%H:%M") if t else None
 
-    return lines
+
+def match_name(r):
+    return f"{r.get('home')} – {r.get('away')}"
+
+
+def sales(rows, events, now):
+    """Per sale (sell_outs): the outcome and the free seats seen, for the page."""
+    seats_event = events[1]
+    series = defaultdict(list)
+    for r in rows:
+        if r["event"] == seats_event and num(r.get("free_seats")) is not None:
+            series[(r.get("club"), r.get("fixture_id"))].append([stamp(r["t"]), num(r.get("free_seats"))])
+    result = []
+    for opened, gone, seats, last in sell_outs(rows, events):
+        k = kickoff(opened)
+        if gone and sale_ended_at_kickoff(gone):
+            status, end = "kickoff", None
+        elif gone:
+            status, end = "sold", gone["t"]
+        elif k is not None and k <= now:
+            status, end = "nodata", None
+        else:
+            status, end = "open", None
+        result.append({
+            "match": match_name(opened), "competition": opened.get("competition"),
+            "kickoff": stamp(k), "opened": stamp(opened["t"]), "gone": stamp(end),
+            "hours": round((end - opened["t"]).total_seconds() / 3600, 1) if end else None,
+            "max": seats, "last": last, "status": status,
+            "series": series[(opened.get("club"), opened.get("fixture_id"))],
+        })
+    return result
+
+
+def page_data(rows, now):
+    """Everything the page shows, as plain JSON values."""
+    openings = [{"club": club_name(r), "match": match_name(r), "at": stamp(r["t"]),
+                 "days": num(r.get("days_before")), "hour": local(r["t"]).hour,
+                 "weekday": local(r["t"]).weekday()} for r in sale_openings(rows)]
+    reopened = [{"match": match_name(x["row"]), "at": stamp(x["row"]["t"]), "max": x["seats"],
+                 "gone": stamp(x["gone"]["t"]) if x["gone"] else None,
+                 "hours": round((x["gone"]["t"] - x["row"]["t"]).total_seconds() / 3600, 1) if x["gone"] else None}
+                for x in reopenings(rows)]
+    windows = [dict(zip(["match", "kickoff", "window", "start", "changes", "end"], w)) for w in kickoff_windows(rows)]
+    boosts = Counter(r.get("state") or "?" for r in rows if r["event"] == "boost_ended")
+    return {
+        "generated": stamp(now),
+        "first": stamp(rows[0]["t"]) if rows else None,
+        "last": stamp(rows[-1]["t"]) if rows else None,
+        "count": len(rows),
+        "matches": len({(r.get("club"), r.get("fixture_id")) for r in rows if r.get("fixture_id")}),
+        "openings": openings,
+        "away": sales(rows, ("guest_state", "free_seats"), now),
+        "reserved": sales(rows, ("reserved_state", "reserved_free_seats"), now),
+        "reopenings": reopened,
+        "windows": windows,
+        "boosts": sorted(boosts.items()),
+        "events": [[stamp(r["t"]), r["event"], r.get("seller") or "", match_name(r) if r.get("home") else "",
+                    r.get("state") or "", r.get("free_seats") or ""] for r in rows],
+    }
 
 
 def main():
-    rows = load()
-    lines = ["# UTE jegystatisztika", ""]
-    if not rows:
-        lines += ["Még nincs adat: az első események az `events/` mappába érkeznek.", ""]
-    else:
-        last = local(rows[-1]["t"]).strftime("%Y-%m-%d %H:%M")
-        lines += ["%d esemény, %s – %s (%s). Nyers adatok: `events/ÉÉÉÉ-HH.csv`."
-                  % (len(rows), local(rows[0]["t"]).strftime("%Y-%m-%d"), last,
-                     "UTC" if LOCAL is timezone.utc else "Budapest idő"), ""]
-
-        openings = sale_openings(rows)
-        lines += ["## Mikor nyit a jegyárusítás", ""]
-        if not openings:
-            lines.append("_nincs még adat_\n")
-        else:
-            lines += opening_charts(openings)
-
-        lines += ["## Újpest idegenben: meddig volt vendégjegy", ""]
-        now = datetime.now(timezone.utc)
-        sold = [sell_out_row(*s, now) for s in sell_outs(rows)]
-        lines.append(table(["Meccs", "Először kapható (észlelve)", "Elfogyott", "Órák", "Szabad hely (max)"], sold))
-        lines += ["A szabad helyek 2026-11-25 előtt a fenntartott szektorok helyeit is tartalmazták.", ""]
-
-        lines += ["## Újpest idegenben: fenntartott szektorok (csak külön jogosultsággal)", ""]
-        reserved = [sell_out_row(*s, now) for s in sell_outs(rows, ("reserved_state", "reserved_free_seats"))]
-        lines.append(table(["Meccs", "Először kapható (észlelve)", "Elfogyott", "Órák", "Szabad hely (max)"], reserved))
-
-        lines += ["## Újpest idegenben: újranyitások (pótlólagos jegyek, visszaváltás)", ""]
-        again = []
-        for r in reopenings(rows):
-            row, gone = r["row"], r["gone"]
-            again.append(("%s – %s" % (row.get("home"), row.get("away")), local(row["t"]).strftime("%Y-%m-%d %H:%M"),
-                          "%d" % r["seats"] if r["seats"] is not None else "–",
-                          local(gone["t"]).strftime("%Y-%m-%d %H:%M") if gone else "–",
-                          round((gone["t"] - row["t"]).total_seconds() / 3600, 1) if gone else "még kapható / nincs adat"))
-        lines.append(table(["Meccs", "Újra kapható (észlelve)", "Szabad hely (max)", "Újra elfogyott", "Órák"], again))
-
-        lines += ["## Meccs körüli sűrítés (zárás a kezdéshez képest)", ""]
-        lines.append(table(["Meccs", "Kezdés", "Ablak", "Állapot az elején", "Változások az ablakban", "Állapot a végén"],
-                           kickoff_windows(rows)))
-
-        lines += ["## Gyorsítások", ""]
-        boosts = [r for r in rows if r["event"] in ("boost_started", "boost_ended", "boost_cancelled")]
-        outcome = Counter(r.get("state") or "?" for r in boosts if r["event"] == "boost_ended")
-        lines.append(table(["Kimenet", "db"], sorted(outcome.items())))
-
-        lines += ["## Események típus szerint", ""]
-        lines.append(table(["Esemény", "db"], Counter(r["event"] for r in rows).most_common()))
-    with open("README.md", "w", encoding="utf-8") as f:
-        f.write("\n".join(lines))
+    data = json.dumps(page_data(load(), datetime.now(timezone.utc)), ensure_ascii=False)
+    with open("page/index.html", encoding="utf-8") as f:
+        # "</" inside the JSON would end the script element early.
+        html = f.read().replace("/*DATA*/null", data.replace("</", "<\\/"))
+    os.makedirs("public", exist_ok=True)
+    with open("public/index.html", "w", encoding="utf-8") as f:
+        f.write(html)
 
 
 if __name__ == "__main__":
