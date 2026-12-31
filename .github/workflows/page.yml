@@ -1,14 +1,14 @@
 name: page
 
-# Builds the statistics page (report.py: page/index.html with the figures of
-# events/*.csv) and publishes it on GitHub Pages: on each of the watcher's
+# Builds the statistics page (npm run build: public/index.html from the figures
+# of events/*.csv) and publishes it on GitHub Pages: on each of the watcher's
 # event pushes, on a change of the page itself, and once a day, as some figures
 # move with time alone (a match that has been played). Nothing runs until the
 # STATS_PAGES variable is "true" (and Pages uses GitHub Actions as its source).
 on:
   push:
     branches: [main]
-    paths: ["events/**", "page/**", "report.py", ".github/workflows/page.yml"]
+    paths: ["events/**", "src/**", "package-lock.json", ".github/workflows/page.yml"]
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
@@ -31,8 +31,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
       - name: Build the page
-        run: python3 report.py
+        run: npm run build
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: public

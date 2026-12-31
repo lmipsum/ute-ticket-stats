@@ -1,0 +1,37 @@
+{
+  "name": "ute-ticket-stats",
+  "version": "1.0.0",
+  "description": "Ticket sale statistics page built from event CSV files.",
+  "license": "GPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lmipsum/ute-ticket-stats.git"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node src/build.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "d3-array": "3.2.5",
+    "d3-dsv": "3.0.2",
+    "esbuild": "0.28.2"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/d3-array": "3.2.2",
+    "@types/d3-dsv": "3.0.7",
+    "@types/node": "24.19.5",
+    "@vitest/coverage-v8": "5.1.2",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}
