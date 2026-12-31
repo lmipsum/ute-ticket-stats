@@ -5,9 +5,9 @@ import { pageData } from "../src/data.ts";
 import { type EventRow, num, orderEvents, parseEvents } from "../src/events.ts";
 import { escapeHtml, html, raw } from "../src/html.ts";
 import { renderPage, scriptJson } from "../src/page.ts";
-import { clientData, renderBody, shown, table, verdict, windowStates } from "../src/render.ts";
+import { clientData, renderBody, table, verdict, windowStates } from "../src/render.ts";
 import { TEXTS } from "../src/texts.ts";
-import { localParts, parseUtc, roundHalfEven, stamp } from "../src/time.ts";
+import { localParts, parseUtc, roundHalfEven, shown, stamp } from "../src/time.ts";
 
 const HEADER =
   "time_utc,schema,event,seller,club,club_label,fixture_id,home,away,competition,venue,kickoff_utc,days_before,on_sale,state,prev_state,free_seats,detail";
@@ -40,7 +40,7 @@ describe("time", () => {
 
 describe("events", () => {
   it("reads numbers and skips rows without a valid time", () => {
-    expect([num("12"), num(""), num(" "), num("x"), num(undefined)]).toEqual([12, null, null, null, null]);
+    expect([num("12"), num(""), num(" "), num("x")]).toEqual([12, null, null, null]);
     expect(parseEvents(csv(row("bad", "listed"), row("2026-11-01T10:00:00Z", "listed")))).toHaveLength(1);
   });
 

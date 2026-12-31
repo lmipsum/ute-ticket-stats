@@ -4,9 +4,7 @@ import type { Config } from "./config.ts";
 import type { Opening, PageData, SaleView } from "./data.ts";
 import { html, type Markup, raw } from "./html.ts";
 import { type ClientTexts, TEXTS, type Texts } from "./texts.ts";
-
-/** A local "YYYY-MM-DDTHH:MM" as the page shows it. */
-export const shown = (t: string | null | undefined) => (t ? t.replace("T", " ") : "–");
+import { shown } from "./time.ts";
 
 /** A sale's outcome in words, and whether its tickets can still be bought. */
 export function verdict(s: SaleView, t: Texts): { text: string; open: boolean } {

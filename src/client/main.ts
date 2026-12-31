@@ -1,28 +1,21 @@
 // The page's interactive parts: the seat chart of the chosen sale, the event list's filters and
 // pages, and the tooltips. Everything else arrives prerendered.
 
-type Point = [string | null, number];
+import type { PageData } from "../data.ts";
+import { escapeHtml as esc } from "../html.ts";
+import type { ClientTexts } from "../texts.ts";
+import { shown } from "../time.ts";
+
+/** What clientData() puts beside the page. */
 interface ClientData {
-  away: { match: string; kickoff: string | null; series: Point[] }[];
-  events: [string | null, string, string, string, string, string][];
-  texts: {
-    events: Record<string, string>;
-    states: Record<string, string>;
-    allEvents: string;
-    allSellers: string;
-    seats: string;
-    listInfo: string;
-    seatTitle: string;
-    noSeats: string;
-    kickoff: string;
-  };
+  away: Pick<PageData["away"][number], "match" | "kickoff" | "series">[];
+  events: PageData["events"];
+  texts: ClientTexts;
 }
 
 const PAGE_SIZE = 25;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const shown = (t: string | null) => (t ? t.replace("T", " ") : "–");
 // Local wall-clock stamps compared as if UTC: only the distances on the axis matter.
 const ms = (t: string) => Date.parse(`${t}:00Z`);
 

@@ -46,6 +46,9 @@ export function localParts(
   };
 }
 
+/** A local "YYYY-MM-DDTHH:MM" as the page shows it: "YYYY-MM-DD HH:MM", or a dash. */
+export const shown = (t: string | null | undefined) => (t ? t.replace("T", " ") : "–");
+
 /** An instant as the page shows it: local wall clock to the minute, "YYYY-MM-DDTHH:MM". */
 export function stamp(t: Date | null, zone = TIME_ZONE): string | null {
   if (!t) return null;

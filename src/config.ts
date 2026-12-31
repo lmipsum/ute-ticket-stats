@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { parse } from "yaml";
 import { LANGUAGES, type Language } from "./texts.ts";
+import { TIME_ZONE } from "./time.ts";
 
 export interface Config {
   /** The page's title. */
@@ -55,7 +56,7 @@ export function parseConfig(text: string): Config {
     typeof r[key] === "string" && (r[key] as string).trim() ? (r[key] as string).trim() : null;
   const team = str("team");
   if (!team) problems.push("team: expected a non-empty text");
-  const timeZone = str("time_zone") ?? "Europe/Budapest";
+  const timeZone = str("time_zone") ?? TIME_ZONE;
   if (!isTimeZone(timeZone)) problems.push("time_zone: expected an IANA time zone, e.g. Europe/Budapest");
   const language = r.language ?? "hu";
   if (!(LANGUAGES as readonly unknown[]).includes(language))

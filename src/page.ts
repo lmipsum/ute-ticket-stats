@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { build, transform } from "esbuild";
 import type { Config } from "./config.ts";
 import type { PageData } from "./data.ts";
@@ -13,7 +14,7 @@ export const scriptJson = (value: unknown) => JSON.stringify(value).replaceAll("
 /** The minified client script. */
 export async function clientScript(): Promise<string> {
   const result = await build({
-    entryPoints: [new URL("./client/main.ts", import.meta.url).pathname.replace(/^\/(\w:)/, "$1")],
+    entryPoints: [fileURLToPath(new URL("./client/main.ts", import.meta.url))],
     bundle: true,
     minify: true,
     format: "iife",

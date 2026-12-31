@@ -1,7 +1,11 @@
 import { type EventRow, num } from "./events.ts";
 import { localParts, parseUtc, roundHalfEven, stamp, TIME_ZONE } from "./time.ts";
 
-const matchKey = (r: EventRow) => `${r.club ?? ""}\u0000${r.fixture_id ?? ""}`;
+/** One match on one listing: the rows of a sale share it. */
+export const matchKey = (r: EventRow) => `${r.club}\u0000${r.fixture_id}`;
+
+/** "Home – Away". */
+export const matchName = (r: EventRow) => `${r.home} – ${r.away}`;
 
 /** The home club, which opens the sale - not the listing the match was seen on. */
 export function clubName(r: EventRow): string {
@@ -16,7 +20,7 @@ export function kickoff(r: EventRow): Date | null {
 function byMatch(rows: readonly EventRow[], events: readonly string[]): Map<string, EventRow[]> {
   const groups = new Map<string, EventRow[]>();
   for (const r of rows) {
-    if (!events.includes(r.event ?? "")) continue;
+    if (!events.includes(r.event)) continue;
     const key = matchKey(r);
     const list = groups.get(key) ?? [];
     list.push(r);
@@ -166,7 +170,7 @@ export function kickoffWindows(rows: readonly EventRow[], zone = TIME_ZONE): Kic
     const k = kickoff(r);
     const last = ended.get(matchKey(r));
     result.push({
-      match: `${r.home} – ${r.away}`,
+      match: matchName(r),
       kickoff: stamp(k, zone),
       from: localParts(start, zone).time,
       to: localParts(end, zone).time,

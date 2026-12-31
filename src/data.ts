@@ -3,6 +3,8 @@ import {
   type KickoffWindow,
   kickoff,
   kickoffWindows,
+  matchKey,
+  matchName,
   reopenings,
   saleEndedAtKickoff,
   saleOpenings,
@@ -56,12 +58,10 @@ export interface PageData {
   reserved: SaleView[];
   reopenings: ReopeningView[];
   windows: KickoffWindow[];
-  boosts: [string, number][];
   /** [local time, event, seller, match, state, free seats]. */
   events: [string | null, string, string, string, string, string][];
 }
 
-const matchName = (r: EventRow) => `${r.home} – ${r.away}`;
 const hoursBetween = (from: Date, to: Date) => roundHalfEven((to.getTime() - from.getTime()) / 3_600_000, 1);
 
 /** Per sale (sellOuts): the outcome and the free seats seen. */
@@ -75,8 +75,7 @@ function sales(
   for (const r of rows) {
     const seats = num(r.free_seats);
     if (r.event !== events[1] || seats === null) continue;
-    const key = `${r.club}\u0000${r.fixture_id}`;
-    series.set(key, [...(series.get(key) ?? []), [stamp(r.t, zone), seats]]);
+    series.set(matchKey(r), [...(series.get(matchKey(r)) ?? []), [stamp(r.t, zone), seats]]);
   }
   return sellOuts(rows, events).map(({ opened, gone, most, last }) => {
     const k = kickoff(opened);
@@ -90,7 +89,7 @@ function sales(
     else status = "open";
     return {
       match: matchName(opened),
-      competition: opened.competition ?? "",
+      competition: opened.competition,
       kickoff: stamp(k, zone),
       opened: stamp(opened.t, zone),
       gone: stamp(end, zone),
@@ -98,21 +97,18 @@ function sales(
       max: most,
       last,
       status,
-      series: series.get(`${opened.club}\u0000${opened.fixture_id}`) ?? [],
+      series: series.get(matchKey(opened)) ?? [],
     };
   });
 }
 
 export function pageData(rows: readonly EventRow[], now: Date, zone = TIME_ZONE): PageData {
-  const boosts = new Map<string, number>();
-  for (const r of rows)
-    if (r.event === "boost_ended") boosts.set(r.state || "?", (boosts.get(r.state || "?") ?? 0) + 1);
   return {
     generated: stamp(now, zone),
     first: stamp(rows[0]?.t ?? null, zone),
     last: stamp(rows.at(-1)?.t ?? null, zone),
     count: rows.length,
-    matches: new Set(rows.filter((r) => r.fixture_id).map((r) => `${r.club}\u0000${r.fixture_id}`)).size,
+    matches: new Set(rows.filter((r) => r.fixture_id).map(matchKey)).size,
     openings: saleOpenings(rows).map((r) => ({
       club: clubName(r),
       match: matchName(r),
@@ -131,14 +127,13 @@ export function pageData(rows: readonly EventRow[], now: Date, zone = TIME_ZONE)
       hours: gone ? hoursBetween(row.t, gone.t) : null,
     })),
     windows: kickoffWindows(rows, zone),
-    boosts: [...boosts].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
     events: rows.map((r) => [
       stamp(r.t, zone),
-      r.event ?? "",
-      r.seller || "",
+      r.event,
+      r.seller,
       r.home ? matchName(r) : "",
-      r.state || "",
-      r.free_seats || "",
+      r.state,
+      r.free_seats,
     ]),
   };
 }

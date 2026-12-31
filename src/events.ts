@@ -29,8 +29,8 @@ export const COLUMNS = [
 export type EventRow = Record<(typeof COLUMNS)[number], string> & { t: Date };
 
 /** A number from a CSV cell, or null when it holds none. */
-export function num(value: string | undefined): number | null {
-  if (value === undefined || value.trim() === "") return null;
+export function num(value: string): number | null {
+  if (value.trim() === "") return null;
   const n = Number(value);
   return Number.isNaN(n) ? null : n;
 }

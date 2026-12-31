@@ -1,11 +1,11 @@
 // Builds the statistics page into public/index.html from events/*.csv, as stats.yml says.
 import { mkdir, writeFile } from "node:fs/promises";
-import { ConfigError, loadConfig } from "./config.ts";
+import { type Config, ConfigError, loadConfig } from "./config.ts";
 import { pageData } from "./data.ts";
 import { loadEvents } from "./events.ts";
 import { clientScript, renderPage } from "./page.ts";
 
-let config: Awaited<ReturnType<typeof loadConfig>>;
+let config: Config;
 try {
   config = await loadConfig("stats.yml");
 } catch (e) {
