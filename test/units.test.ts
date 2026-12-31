@@ -6,7 +6,15 @@ import { daysText, durationText, hoursText } from "../src/duration.ts";
 import { type EventRow, num, orderEvents, parseEvents } from "../src/events.ts";
 import { escapeHtml, html, raw } from "../src/html.ts";
 import { renderPage, scriptJson } from "../src/page.ts";
-import { clientData, renderBody, table, verdict } from "../src/render.ts";
+import {
+  clientData,
+  HISTOGRAM_MIN_OPENINGS,
+  renderBody,
+  SCATTER_MIN_SALES,
+  SPREAD_MIN_OPENINGS,
+  table,
+  verdict,
+} from "../src/render.ts";
 import { TEXTS } from "../src/texts.ts";
 import { localParts, parseUtc, roundHalfEven, shown, stamp } from "../src/time.ts";
 
@@ -51,6 +59,13 @@ describe("durations", () => {
 });
 
 describe("events", () => {
+  it("refuses a row of another schema version", () => {
+    const other = csv(row("2026-11-01T10:00:00Z", "listed").replace(",1,", ",2,"));
+    expect(() => parseEvents(other)).toThrow(
+      'event at 2026-11-01T10:00:00Z: schema "2", this build reads "1"',
+    );
+  });
+
   it("reads numbers and skips rows without a valid time", () => {
     expect([num("12"), num(""), num(" "), num("x")]).toEqual([12, null, null, null]);
     expect(parseEvents(csv(row("bad", "listed"), row("2026-11-01T10:00:00Z", "listed")))).toHaveLength(1);
@@ -168,9 +183,12 @@ describe("page", () => {
     // A section without rows is left out, its heading too.
     expect(body).not.toContain("<h2>");
     expect(table(["A"], [[null]]).text).toContain("<td>–</td>");
-    expect(clientData(data, CONFIG)).toMatchObject({ away: [], events: [], sellers: {} });
+    expect(clientData(data, CONFIG)).toMatchObject({
+      data: { away: [], months: [], kinds: [], sellers: {} },
+      files: [],
+    });
     expect(shown(null)).toBe("–");
-    const page = await renderPage(data, { ...CONFIG, title: "<Stats>", language: "en" }, "void 0");
+    const { html: page } = await renderPage(data, { ...CONFIG, title: "<Stats>", language: "en" }, "void 0");
     expect(page).toContain('<html lang="en">');
     expect(page).toContain("<style>:root{--team:#623A96}");
     expect(page).toContain("<title>&#60;Stats&#62;</title>");
@@ -186,6 +204,12 @@ describe("page", () => {
     expect(verdict({ ...sale, status: "kickoff", last: 0 }, hu).text).toBe("kezdéskor zárult");
     expect(verdict({ ...sale, status: "open" }, hu)).toEqual({ text: "kapható", open: true });
     expect(verdict({ ...sale, status: "nodata" }, TEXTS.en).text).toBe("no data");
+    expect([TEXTS.en.sales.count(1), TEXTS.en.sales.count(3), TEXTS.hu.sales.count(3)]).toEqual([
+      "1 sale",
+      "3 sales",
+      "3 árusítás",
+    ]);
+    expect([TEXTS.hu.openings.bin(0, 6), TEXTS.en.openings.bin(7, 13)]).toEqual(["0–6. nap", "days 7–13"]);
   });
 });
 
@@ -195,12 +219,8 @@ describe("whole page", () => {
     const { clientScript } = await import("../src/page.ts");
     const { loadSellers } = await import("../src/sellers.ts");
     const data = pageData(await loadEvents("test/fixtures/events"), new Date("2026-12-31T12:00:00Z"));
-    const page = await renderPage(
-      data,
-      { ...CONFIG, title: "UTE jegystatisztika", team: "Újpest FC" },
-      await clientScript(),
-      await loadSellers(),
-    );
+    const config = { ...CONFIG, title: "UTE jegystatisztika", team: "Újpest FC" };
+    const { html: page, files } = await renderPage(data, config, await clientScript(), await loadSellers());
     for (const text of [
       "808 esemény",
       "Nyitás a meccs előtt",
@@ -214,8 +234,19 @@ describe("whole page", () => {
     ])
       expect(page).toContain(text);
     expect(page).not.toMatch(/\{\{\w+\}\}/);
-    expect(page).not.toMatch(/kickoff_window|boost_|"(unlisted|notified|observed|guest_baseline)"/);
-    expect(page.length).toBeLessThan(150_000);
+    const loaded = files.map((f) => f.content).join("\n");
+    expect(`${page}${loaded}`).not.toMatch(
+      /kickoff_window|boost_|"(unlisted|notified|observed|guest_baseline)"/,
+    );
+    // The page carries the summaries; the event months and seat series come as files it names.
+    expect(page.length).toBeLessThan(40_000);
+    expect(files.filter((f) => f.path.startsWith("data/events-"))).toHaveLength(3);
+    expect(files.filter((f) => f.path.startsWith("data/seats-"))).toHaveLength(5);
+    for (const f of files) expect(page).toContain(f.path);
+    expect(JSON.parse(files[0]?.content ?? "[]").length).toBeGreaterThan(0);
+    // Same content, same names: a browser keeps the unchanged files cached.
+    const again = await renderPage(data, config, "", await loadSellers());
+    expect(again.files.map((f) => f.path)).toEqual(files.map((f) => f.path));
     const english = renderBody(data, { ...CONFIG, language: "en" }).text;
     for (const text of [
       "When ticket sales open",
@@ -224,5 +255,54 @@ describe("whole page", () => {
       "Budapest time",
     ])
       expect(english).toContain(text);
+  });
+});
+
+describe("charts that need data", () => {
+  const empty = pageData([], new Date("2026-12-31T12:00:00Z"));
+  const opening = (club: string, n: number) => ({
+    club,
+    match: `${club} – Away FC ${n}`,
+    at: "2026-11-01T12:00",
+    days: n % 40,
+    hour: 12,
+    weekday: 1,
+  });
+  const sale = (n: number) => ({
+    match: `Club ${n} – Away FC ${n}`,
+    competition: "Liga",
+    kickoff: "2026-12-01T19:00",
+    opened: "2026-11-01T12:00",
+    gone: "2026-11-02T12:00",
+    hours: 10 + n,
+    max: 100,
+    last: 0,
+    status: "sold" as const,
+    series: [],
+  });
+
+  it("stay hidden while the data is too small to show a shape", () => {
+    const body = renderBody(
+      { ...empty, count: 1, openings: [opening("A", 1)], away: [sale(1)] },
+      CONFIG,
+    ).text;
+    for (const title of [TEXTS.hu.openings.histogram, TEXTS.hu.openings.spread, TEXTS.hu.sales.scatter])
+      expect(body).not.toContain(title);
+    expect(body).toContain(TEXTS.hu.openings.heatmap);
+    expect(body).toContain(TEXTS.hu.sales.outcomes);
+    expect(body).toContain(TEXTS.hu.sales.sellOutTimes);
+  });
+
+  it("appear once there is enough of it", () => {
+    const openings = [
+      ...Array.from({ length: HISTOGRAM_MIN_OPENINGS }, (_, n) => opening(n % 2 ? "A" : "B", n)),
+      ...Array.from({ length: SPREAD_MIN_OPENINGS }, (_, n) => opening("A", n + 30)),
+    ];
+    const away = Array.from({ length: SCATTER_MIN_SALES }, (_, n) => sale(n));
+    const withMatches = openings.map((o, n) => ({ ...o, match: away[n]?.match ?? o.match }));
+    const body = renderBody({ ...empty, count: 1, openings: withMatches, away }, CONFIG).text;
+    for (const title of [TEXTS.hu.openings.histogram, TEXTS.hu.openings.spread, TEXTS.hu.sales.scatter])
+      expect(body).toContain(title);
+    expect(body.match(/class="pt"/g)).toHaveLength(SCATTER_MIN_SALES);
   });
 });

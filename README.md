@@ -1,5 +1,12 @@
 # UTE jegystatisztika
 
+[![CI](https://img.shields.io/github/actions/workflow/status/lmipsum/ute-ticket-stats/ci.yml?branch=main&label=ci&style=plastic)](https://github.com/lmipsum/ute-ticket-stats/actions/workflows/ci.yml)
+[![Secrets scan](https://img.shields.io/github/actions/workflow/status/lmipsum/ute-ticket-stats/secrets-scan.yml?branch=main&label=secrets%20scan&style=plastic)](https://github.com/lmipsum/ute-ticket-stats/actions/workflows/secrets-scan.yml)
+[![License](https://img.shields.io/github/package-json/license/lmipsum/ute-ticket-stats?style=plastic)](LICENSE)
+[![Node](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Flmipsum%2Fute-ticket-stats%2Fmain%2Fpackage.json&query=%24.engines.node&label=node&color=339933&logo=nodedotjs&logoColor=white&style=plastic)](https://nodejs.org/)
+[![TypeScript](https://img.shields.io/github/package-json/dependency-version/lmipsum/ute-ticket-stats/dev/typescript?style=plastic&logo=typescript&logoColor=white&color=3178C6)](https://www.typescriptlang.org/)
+[![Biome](https://img.shields.io/github/package-json/dependency-version/lmipsum/ute-ticket-stats/dev/%40biomejs%2Fbiome?style=plastic&label=biome&logo=biome&logoColor=white&color=60A5FA)](https://biomejs.dev/)
+
 Az Újpest FC idegenbeli meccseinek jegyárusítása számokban: mikor nyit az árusítás, meddig kapható
 vendégjegy, mikor nyílik újra.
 
@@ -23,24 +30,8 @@ a `seller` értéke jelenik meg.
 
 ## Adatok
 
-Havonta egy fájl: `events/ÉÉÉÉ-HH.csv` (UTF-8, fejléccel). Egy sor egy esemény:
-
-| Oszlop                 | Tartalom                                                                  |
-| ---------------------- | ------------------------------------------------------------------------- |
-| `time_utc`             | az esemény ideje, UTC (`2026-10-21T18:20:22Z`)                            |
-| `schema`               | a sor formátumának verziója (most `1`)                                    |
-| `event`                | az esemény fajtája, pl. `guest_state`, `free_seats`, `listed`, `notified` |
-| `seller`               | a jegyoldal                                                               |
-| `club`, `club_label`   | a lista azonosítója és neve, amelyen a meccs megjelent                    |
-| `fixture_id`           | a meccs azonosítója a jegyoldalon                                         |
-| `home`, `away`         | hazai és vendégcsapat                                                     |
-| `competition`, `venue` | sorozat és helyszín                                                       |
-| `kickoff_utc`          | a kezdés, UTC                                                             |
-| `days_before`          | hány nappal a kezdés előtt történt                                        |
-| `on_sale`              | `True`, ha az árusítás elindult; különben üres                            |
-| `state`, `prev_state`  | a vendégszektor állapota és az előző (`open`, `blocked`, `closed`)        |
-| `free_seats`           | szabad helyek száma                                                       |
-| `detail`               | kiegészítés, pl. `on_sale_at=…` vagy egy sűrítés ablaka                   |
+Havonta egy fájl: `events/ÉÉÉÉ-HH.csv`, egy sor egy esemény. Az oszlopok és az eseményfajták:
+[SCHEMA.md](SCHEMA.md).
 
 ## Fejlesztés
 
