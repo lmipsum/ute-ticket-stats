@@ -1,0 +1,28 @@
+// Design tokens: the colours are CSS custom properties, as they follow the device's light or
+// dark mode and stats.yml's --team at run time; sizes and timings are compile-time values.
+
+$phone: 520px;
+$ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+:root {
+  color-scheme: light dark;
+  --bg: #fff;
+  --fg: #1f2328;
+  --muted: #656d76;
+  --line: #d0d7de;
+  --soft: #f6f8fa;
+  // --team comes from stats.yml.
+  --accent: var(--team);
+  --grid: #eaeef2;
+
+  @media (prefers-color-scheme: dark) {
+    --bg: #0d1117;
+    --fg: #e6edf3;
+    --muted: #8d96a0;
+    --line: #30363d;
+    --soft: #161b22;
+    // Lightened, so a dark team colour still reads on the dark background.
+    --accent: color-mix(in oklch, var(--team), white 40%);
+    --grid: #21262d;
+  }
+}

@@ -52,6 +52,21 @@ export interface ReopeningView {
   hours: number | null;
 }
 
+/** An away match still to come, as the latest event about it says. */
+export interface Upcoming {
+  match: string;
+  home: string;
+  competition: string;
+  venue: string;
+  seller: string;
+  /** Its kickoff as local time, and as a UTC instant for the countdown. */
+  kickoff: string | null;
+  kickoffUtc: string;
+  /** The away sector's latest state ("" when not yet seen) and free seats. */
+  state: string;
+  seats: number | null;
+}
+
 /** Everything the page shows, as plain JSON values. */
 export interface PageData {
   generated: string | null;
@@ -63,6 +78,8 @@ export interface PageData {
   away: SaleView[];
   reserved: SaleView[];
   reopenings: ReopeningView[];
+  /** The team's away matches still to come, the soonest first. */
+  upcoming: Upcoming[];
   /** [local time, event, seller, match, state, free seats]. */
   events: [string | null, string, string, string, string, string][];
 }
@@ -107,7 +124,33 @@ function sales(
   });
 }
 
-export function pageData(rows: readonly EventRow[], now: Date, zone = TIME_ZONE): PageData {
+/** The team's away matches after `now`, each with what its latest events say. */
+function upcoming(rows: readonly EventRow[], now: Date, team: string, zone: string): Upcoming[] {
+  const latest = new Map<string, { row: EventRow; state: string; seats: number | null }>();
+  for (const r of rows) {
+    const k = kickoff(r);
+    if (r.away !== team || !k || k <= now) continue;
+    const seen = latest.get(matchKey(r)) ?? { row: r, state: "", seats: null };
+    if (r.state && (r.event === "guest_state" || r.event === "free_seats")) seen.state = r.state;
+    if (r.event === "free_seats" && num(r.free_seats) !== null) seen.seats = num(r.free_seats);
+    latest.set(matchKey(r), { ...seen, row: r.home ? r : seen.row });
+  }
+  return [...latest.values()]
+    .map(({ row, state, seats }) => ({
+      match: matchName(row),
+      home: row.home,
+      competition: row.competition,
+      venue: row.venue,
+      seller: row.seller,
+      kickoff: stamp(kickoff(row), zone),
+      kickoffUtc: row.kickoff_utc,
+      state,
+      seats,
+    }))
+    .sort((a, b) => a.kickoffUtc.localeCompare(b.kickoffUtc));
+}
+
+export function pageData(rows: readonly EventRow[], now: Date, zone = TIME_ZONE, team = ""): PageData {
   return {
     generated: stamp(now, zone),
     first: stamp(rows[0]?.t ?? null, zone),
@@ -131,6 +174,7 @@ export function pageData(rows: readonly EventRow[], now: Date, zone = TIME_ZONE)
       gone: stamp(gone?.t ?? null, zone),
       hours: gone ? hoursBetween(row.t, gone.t) : null,
     })),
+    upcoming: upcoming(rows, now, team, zone),
     events: rows.map((r) => [
       stamp(r.t, zone),
       r.event,

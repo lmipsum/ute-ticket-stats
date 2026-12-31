@@ -1,10 +1,11 @@
 // The sell-through chart: every sale's share sold since its opening, the chosen one stressed.
-import { $, data, esc, failed, fill, hideTip, load, ms, showTip, T } from "./common.ts";
+import { $, data, esc, failed, fill, hideTip, load, moving, ms, showTip, T } from "./common.ts";
 
 type Point = [string | null, number];
 
 const seriesCache = new Map<string, Point[]>();
 const HOUR_MS = 3_600_000;
+const PLAY_MS = 3_000;
 let chosen = 0;
 
 /** Every sale's seat series, loaded once, then the chart drawn. */
@@ -35,9 +36,10 @@ function afterOpening(hours: number): string {
 
 /**
  * Every sale's share sold since its opening as a step line, the chosen one stressed with its
- * kickoff and a crosshair: comparable whatever the size of the away sector.
+ * kickoff and a crosshair: comparable whatever the size of the away sector. `progress` (0 to 1)
+ * draws only that share of the time axis, for the replay; 1 is the whole chart.
  */
-function renderSeats(): void {
+function renderSeats(progress = 1): void {
   const box = $("seats");
   const sale = data.away[chosen];
   $("seatTitle").textContent = sale ? `${T.seatTitle} – ${sale.match}` : T.seatTitle;
@@ -58,6 +60,7 @@ function renderSeats(): void {
   }
   const kickoff = sale?.kickoff && sale.opened ? (ms(sale.kickoff) - ms(sale.opened)) / HOUR_MS : null;
   const end = Math.max(...lines.flat().map(([h]) => h), kickoff ?? 0, 1);
+  const until = end * progress;
   // In pixels: the width it gets, the height, the gutter for the percent axis, the baseline, the
   // room kept above and right of the lines.
   const W = box.clientWidth || 700;
@@ -80,11 +83,14 @@ function renderSeats(): void {
     for (const [h, pct] of rest) d += `H${x(h)}V${y(pct)}`;
     return d;
   };
+  const shown = (l: typeof own) => l.filter(([h]) => h <= until);
   lines.forEach((l, i) => {
-    if (i !== chosen && l.length) svg += `<path class="line dim" d="${path(l)}"/>`;
+    if (i !== chosen && shown(l).length) svg += `<path class="line dim" d="${path(shown(l))}"/>`;
   });
-  // pathLength="1" lets the CSS draw the chosen line from its start, whatever its length.
-  if (own.length) svg += `<path class="line draw" pathLength="1" d="${path(own)}"/>`;
+  // pathLength="1" lets the CSS draw the chosen line from its start, whatever its length; a
+  // replay draws it frame by frame instead.
+  const draw = progress === 1 ? ' class="line draw" pathLength="1"' : ' class="line"';
+  if (shown(own).length) svg += `<path${draw} d="${path(shown(own))}"/>`;
   if (kickoff !== null)
     svg += `<line class="kick" x1="${x(kickoff)}" x2="${x(kickoff)}" y1="${PAD}" y2="${B}"/><text x="${x(kickoff) - 4}" y="20" text-anchor="end">${esc(T.kickoff)}</text>`;
   svg += `<line id="cross" class="axis" y1="${PAD}" y2="${B}" style="display:none"/><circle id="dot" r="4" style="display:none"/>`;
@@ -119,6 +125,41 @@ function renderSeats(): void {
   });
 }
 
+/** Draws every line again from the opening on, as the hours pass, in a few seconds. */
+function replay(button: HTMLButtonElement): void {
+  if (!moving()) {
+    renderSeats();
+    return;
+  }
+  const start = performance.now();
+  button.disabled = true;
+  const step = (now: number) => {
+    const p = Math.min((now - start) / PLAY_MS, 1);
+    renderSeats(p);
+    if (p < 1) requestAnimationFrame(step);
+    else button.disabled = false;
+  };
+  requestAnimationFrame(step);
+}
+
+/** Shares the page's address with the chosen sale in it: the system's share sheet, else a copy. */
+async function share(button: HTMLButtonElement): Promise<void> {
+  const url = location.href;
+  try {
+    if (navigator.share) await navigator.share({ title: document.title, url });
+    else {
+      await navigator.clipboard.writeText(url);
+      const label = button.textContent;
+      button.textContent = T.copied;
+      setTimeout(() => {
+        button.textContent = label;
+      }, 2000);
+    }
+  } catch {
+    // A cancelled share sheet or a refused clipboard: the address bar still has the link.
+  }
+}
+
 /** The list of sales picks the sale the chart stresses; the first with seat counts to begin with. */
 export function sellThrough(): void {
   const sales = document.querySelectorAll<HTMLLIElement>(".sales li");
@@ -126,12 +167,28 @@ export function sellThrough(): void {
     0,
     data.away.findIndex((s) => s.seats),
   );
-  function choose(i: number): void {
-    chosen = i;
-    for (const li of sales) li.classList.toggle("on", Number(li.dataset.i) === i);
-    void showSeats();
+  const fromLink = [...sales].find((li) => li.id && `#${li.id}` === location.hash);
+  if (fromLink) chosen = Number(fromLink.dataset.i);
+  function choose(i: number, transition = false): void {
+    const go = () => {
+      chosen = i;
+      for (const li of sales) li.classList.toggle("on", Number(li.dataset.i) === i);
+      void showSeats();
+    };
+    // The browser's own transition eases the chart and the title over, where it has one.
+    if (transition && moving() && document.startViewTransition) document.startViewTransition(go);
+    else go();
   }
-  for (const li of sales) li.addEventListener("click", () => choose(Number(li.dataset.i)));
+  for (const li of sales)
+    li.addEventListener("click", () => {
+      choose(Number(li.dataset.i), true);
+      // The address names the chosen sale, so a shared link opens it.
+      history.replaceState(null, "", `#${li.id}`);
+    });
   if (sales.length) choose(chosen);
   addEventListener("resize", () => sales.length && renderSeats());
+  const play = document.getElementById("play") as HTMLButtonElement | null;
+  play?.addEventListener("click", () => replay(play));
+  const button = document.getElementById("share") as HTMLButtonElement | null;
+  button?.addEventListener("click", () => void share(button));
 }

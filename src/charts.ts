@@ -47,7 +47,7 @@ export function heatmap(
       html`<span class="hl">${label}</span>${(cells[r] ?? []).map((c, col) =>
         c.value
           ? html`<i data-tip="${c.tip}" style="--a:${percent(c.value, max)}%;--c:${col}"></i>`
-          : html`<i class="zero" data-tip="${c.tip}" style="--c:${col}"></i>`,
+          : html`<i class="zero" style="--c:${col}"></i>`,
       )}`,
   )}<span></span>${[...Array(cols).keys()].map((c) => html`<span class="ht">${ticks.get(c) ?? ""}</span>`)}</div>`;
 }
@@ -99,4 +99,81 @@ export function scatter(
     (p) =>
       html`<circle class="pt" cx="${x(p.x).toFixed(1)}" cy="${y(p.y).toFixed(1)}" r="5" data-tip="${p.tip}"/>`,
   )}<text x="${W - 8}" y="${H - 6}" text-anchor="end">${xName}</text><text x="${L}" y="6" text-anchor="start">${yName}</text></svg>`;
+}
+
+/** Points a sparkline keeps at most: more add bytes, not detail, at its width. */
+const SPARK_POINTS = 40;
+
+/** A tiny line of a series, scaled to its own extremes: a trend at a glance, no axes. */
+export function sparkline(series: readonly number[], label: string): Markup {
+  if (series.length < 2) return html``;
+  const every = Math.ceil(series.length / SPARK_POINTS);
+  const values = series.filter((_, i) => i % every === 0 || i === series.length - 1);
+  const W = 80;
+  const H = 20;
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const step = W / (values.length - 1);
+  const y = (v: number) => (H - 2 - ((H - 4) * (v - lo)) / Math.max(hi - lo, Number.EPSILON)).toFixed(1);
+  const points = values.map((v, i) => `${(i * step).toFixed(1)},${y(v)}`).join(" ");
+  return html`<svg class="spark" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${label}"><polyline points="${points}"/></svg>`;
+}
+
+/** A span of time on a shared axis: where it starts and ends, an optional marked moment. */
+export interface Span {
+  label: string;
+  start: number;
+  end: number;
+  mark: number | null;
+  tip: string;
+}
+
+/** Spans on one time axis, a row each, as HTML: when each ran, and where its mark fell. */
+export function timeline(spans: readonly Span[], ticks: readonly { at: number; label: string }[]): Markup {
+  const from = Math.min(...spans.map((s) => s.start));
+  const to = Math.max(...spans.map((s) => s.end));
+  const pos = (t: number) => percent(t - from, to - from);
+  return html`<div class="timeline">${spans.map(
+    (s) =>
+      html`<div class="span" data-tip="${s.tip}"><span class="label">${s.label}</span><span class="track"><i style="left:${pos(s.start)}%;width:${percent(s.end - s.start, to - from)}%"></i>${s.mark === null ? html`` : html`<u style="left:${pos(s.mark)}%"></u>`}</span></div>`,
+  )}<div class="axis-row"><span></span><span class="track">${ticks
+    .filter((t) => t.at >= from && t.at <= to)
+    .map((t) => html`<em style="left:${pos(t.at)}%">${t.label}</em>`)}</span></div></div>`;
+}
+
+/**
+ * Days as a calendar of weeks, GitHub-style: a column per week, a row per weekday (Monday on
+ * top), each day shaded by its count. `days` maps YYYY-MM-DD to the count and tooltip.
+ */
+export function calendar(
+  first: string,
+  last: string,
+  days: ReadonlyMap<string, { value: number; tip: string }>,
+  rowLabels: readonly string[],
+): Markup {
+  const day = (iso: string) => new Date(`${iso}T12:00:00Z`);
+  const start = day(first);
+  // Back to the Monday of the first week, so each column is one week.
+  start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
+  const cells: { iso: string; value: number; tip: string; inside: boolean }[] = [];
+  for (const d = new Date(start); d <= day(last) || cells.length % 7; d.setUTCDate(d.getUTCDate() + 1)) {
+    const iso = d.toISOString().slice(0, 10);
+    const entry = days.get(iso);
+    cells.push({
+      iso,
+      value: entry?.value ?? 0,
+      tip: entry?.tip ?? iso,
+      inside: iso >= first && iso <= last,
+    });
+  }
+  const max = Math.max(...cells.map((c) => c.value), 0);
+  return html`<div class="cal" style="--weeks:${cells.length / 7}">${rowLabels.map(
+    (label) => html`<span class="hl">${label}</span>`,
+  )}${cells.map((c, n) =>
+    !c.inside
+      ? html`<i class="out" style="grid-row:${(n % 7) + 1}"></i>`
+      : c.value
+        ? html`<i data-tip="${c.tip}" style="grid-row:${(n % 7) + 1};--a:${percent(c.value, max)}%"></i>`
+        : html`<i class="zero" style="grid-row:${(n % 7) + 1}"></i>`,
+  )}</div>`;
 }

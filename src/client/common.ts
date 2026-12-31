@@ -1,12 +1,14 @@
 // What every part of the page script shares: its data and texts, loading, tooltips.
+
+import type { ClientData } from "../client-data.ts";
 import { escapeHtml } from "../html.ts";
-import type { ClientData } from "../render.ts";
+import { stampInstant } from "../time.ts";
 
 export const esc = escapeHtml;
 
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-// Local wall-clock stamps compared as if UTC: only the distances on an axis matter.
-export const ms = (t: string) => Date.parse(`${t}:00Z`);
+/** A local stamp as milliseconds, for distances on an axis. */
+export const ms = (t: string) => stampInstant(t).getTime();
 
 export const data = JSON.parse($("data").textContent ?? "{}") as ClientData;
 export const T = data.texts;
@@ -23,6 +25,9 @@ export function failed(box: HTMLElement, again: () => void): void {
   box.innerHTML = `<p class="muted">${esc(T.loadFailed)} <button type="button" class="retry">${esc(T.retry)}</button></p>`;
   box.querySelector("button")?.addEventListener("click", again);
 }
+
+/** Whether the visitor allows motion: animations run only then. */
+export const moving = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** A text with its "{name}" places filled. */
 export const fill = (text: string, values: Record<string, string | number>) =>

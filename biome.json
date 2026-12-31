@@ -33,6 +33,16 @@
           }
         }
       }
+    },
+    {
+      "includes": ["src/page/styles/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDescendingSpecificity": "off"
+          }
+        }
+      }
     }
   ]
 }

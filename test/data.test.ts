@@ -12,7 +12,8 @@ describe("page data", () => {
       windows: _windows,
       ...golden
     } = JSON.parse(await readFile("test/fixtures/golden.json", "utf8"));
-    const data = pageData(rows, new Date("2026-12-31T12:00:00Z"));
+    // Newer parts of the page data are not in the first build's output.
+    const { upcoming: _upcoming, ...data } = pageData(rows, new Date("2026-12-31T12:00:00Z"));
     expect(JSON.parse(JSON.stringify(data))).toEqual(golden);
   });
 });

@@ -1,0 +1,39 @@
+@use "tokens" as *;
+@use "mixins" as *;
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+
+  @media (max-width: $phone) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.tile {
+  border: 1px solid var(--line);
+  padding: 10px;
+
+  b {
+    display: block;
+    font-size: 22px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  span {
+    @include quiet;
+  }
+}
+
+.panel {
+  border: 1px solid var(--line);
+  padding: 12px;
+  margin-bottom: 8px;
+
+  h3 {
+    font-size: 14px;
+    margin: 0 0 8px;
+    font-weight: 600;
+  }
+}
