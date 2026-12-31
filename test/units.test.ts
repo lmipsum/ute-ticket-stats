@@ -214,7 +214,7 @@ describe("whole page", () => {
     ])
       expect(page).toContain(text);
     expect(page).not.toMatch(/\{\{\w+\}\}/);
-    expect(page).not.toMatch(/kickoff_window|"unlisted"/);
+    expect(page).not.toMatch(/kickoff_window|boost_|"(unlisted|notified|observed|guest_baseline)"/);
     expect(page.length).toBeLessThan(150_000);
     const english = renderBody(data, { ...CONFIG, language: "en" }).text;
     for (const text of [
