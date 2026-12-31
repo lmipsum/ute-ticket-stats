@@ -1,6 +1,7 @@
 version: 2
 
-# Monthly grouped updates of the workflows' actions and the commit-rules hook.
+# Grouped updates: the workflows' actions and the commit-rules hook monthly, the
+# build's npm packages weekly.
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -25,3 +26,20 @@ updates:
     groups:
       pre-commit:
         patterns: ["*"]
+
+  # The build's packages: weekly, as they run on every page build.
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "build"
+    groups:
+      npm:
+        patterns: ["*"]
+    ignore:
+      # The types follow the Node major the build runs on.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]

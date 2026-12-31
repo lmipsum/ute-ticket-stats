@@ -5,7 +5,7 @@ name: commit-rules
 # their messages are fixed, and they are most of the pushes.
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
     paths-ignore: ["events/**"]
 
 permissions: {}

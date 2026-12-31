@@ -3,34 +3,42 @@
 Az Újpest FC idegenbeli meccseinek jegyárusítása számokban: mikor nyit az árusítás, meddig kapható
 vendégjegy, mikor nyílik újra.
 
-**Oldal:** <https://lmipsum.github.io/ute-ticket-stats/>
-
 ## Adatok
 
 Havonta egy fájl: `events/ÉÉÉÉ-HH.csv` (UTF-8, fejléccel). Egy sor egy esemény:
 
-| Oszlop                 | Tartalom                                                                   |
-| ---------------------- | -------------------------------------------------------------------------- |
-| `time_utc`             | az esemény ideje, UTC (`2026-10-21T18:20:22Z`)                             |
-| `schema`               | a sor formátumának verziója (most `1`)                                     |
-| `event`                | az esemény fajtája, pl. `guest_state`, `free_seats`, `listed`, `notified`  |
-| `seller`               | a jegyoldal                                                                |
-| `club`, `club_label`   | a lista azonosítója és neve, amelyen a meccs megjelent                     |
-| `fixture_id`           | a meccs azonosítója a jegyoldalon                                          |
-| `home`, `away`         | hazai és vendégcsapat                                                      |
-| `competition`, `venue` | sorozat és helyszín                                                        |
-| `kickoff_utc`          | a kezdés, UTC                                                              |
-| `days_before`          | hány nappal a kezdés előtt történt                                         |
-| `on_sale`              | `True`, ha az árusítás elindult; különben üres                             |
-| `state`, `prev_state`  | a vendégszektor állapota és az előző (`open`, `blocked`, `closed`)         |
-| `free_seats`           | szabad helyek száma                                                        |
-| `detail`               | kiegészítés, pl. `on_sale_at=…` vagy egy sűrítés ablaka                    |
+| Oszlop                 | Tartalom                                                                  |
+| ---------------------- | ------------------------------------------------------------------------- |
+| `time_utc`             | az esemény ideje, UTC (`2026-10-21T18:20:22Z`)                            |
+| `schema`               | a sor formátumának verziója (most `1`)                                    |
+| `event`                | az esemény fajtája, pl. `guest_state`, `free_seats`, `listed`, `notified` |
+| `seller`               | a jegyoldal                                                               |
+| `club`, `club_label`   | a lista azonosítója és neve, amelyen a meccs megjelent                    |
+| `fixture_id`           | a meccs azonosítója a jegyoldalon                                         |
+| `home`, `away`         | hazai és vendégcsapat                                                     |
+| `competition`, `venue` | sorozat és helyszín                                                       |
+| `kickoff_utc`          | a kezdés, UTC                                                             |
+| `days_before`          | hány nappal a kezdés előtt történt                                        |
+| `on_sale`              | `True`, ha az árusítás elindult; különben üres                            |
+| `state`, `prev_state`  | a vendégszektor állapota és az előző (`open`, `blocked`, `closed`)        |
+| `free_seats`           | szabad helyek száma                                                       |
+| `detail`               | kiegészítés, pl. `on_sale_at=…` vagy egy sűrítés ablaka                   |
 
 ## Fejlesztés
 
+Node 24 kell hozzá.
+
 ```sh
-python3 report.py   # public/index.html az events/*.csv-ből
+npm ci
+npm run typecheck
+npm run lint
+npm test
+npm run build   # public/index.html az events/*.csv-ből
 ```
 
-Az oldal váza: [`page/index.html`](page/index.html); a közzététel:
+Az oldal váza és stílusa: [`src/page/`](src/page/); a közzététel:
 [`.github/workflows/page.yml`](.github/workflows/page.yml).
+
+## Licenc
+
+A kód GPL-3.0-or-later ([LICENSE](LICENSE)); az `events/` adatai CC BY 4.0 ([events/LICENSE](events/LICENSE)).
