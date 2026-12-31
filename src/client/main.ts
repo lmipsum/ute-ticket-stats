@@ -3,6 +3,7 @@
 
 import type { PageData } from "../data.ts";
 import { escapeHtml as esc } from "../html.ts";
+import type { Seller } from "../sellers.ts";
 import type { ClientTexts } from "../texts.ts";
 import { shown } from "../time.ts";
 
@@ -10,6 +11,7 @@ import { shown } from "../time.ts";
 interface ClientData {
   away: Pick<PageData["away"][number], "match" | "kickoff" | "series">[];
   events: PageData["events"];
+  sellers: Record<string, Seller>;
   texts: ClientTexts;
 }
 
@@ -134,7 +136,16 @@ if (document.getElementById("events")) {
     `<option value="">${all}</option>${values.map((v) => `<option value="${esc(v)}">${esc(names[v] ?? v)}</option>`).join("")}`;
   const uniq = (i: number) => [...new Set(data.events.map((e) => e[i] as string).filter(Boolean))].sort();
   fEvent.innerHTML = options(T.allEvents, uniq(1), T.events);
-  fSeller.innerHTML = options(T.allSellers, uniq(2));
+  fSeller.innerHTML = options(
+    T.allSellers,
+    uniq(2),
+    Object.fromEntries(Object.entries(data.sellers).map(([key, s]) => [key, s.label])),
+  );
+  /** A ticket site as its icon, named on hover; by its key when it has none. */
+  const seller = (key: string) => {
+    const s = data.sellers[key];
+    return s ? `<img class="site" src="${s.icon}" alt="${esc(s.label)}" title="${esc(s.label)}">` : esc(key);
+  };
   let page = 0;
   function renderEvents(): void {
     const q = fText.value.toLowerCase();
@@ -151,10 +162,10 @@ if (document.getElementById("events")) {
     $("events").innerHTML = rows
       .slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
       .map((e) => {
-        const detail = [e[3], e[2], T.states[e[4]] ?? e[4], e[5] !== "" ? fill(T.seats, { n: e[5] }) : ""]
+        const detail = [e[3], T.states[e[4]] ?? e[4], e[5] !== "" ? fill(T.seats, { n: e[5] }) : ""]
           .filter(Boolean)
           .join(" · ");
-        return `<li><div class="a"><b>${esc(T.events[e[1]] ?? e[1])}</b><span class="muted">${esc(shown(e[0]))}</span></div><div class="b">${esc(detail)}</div></li>`;
+        return `<li><div class="a"><b>${esc(T.events[e[1]] ?? e[1])}</b><span class="muted">${esc(shown(e[0]))}</span></div><div class="b">${e[2] ? seller(e[2]) : ""}${esc(detail)}</div></li>`;
       })
       .join("");
     $("pageInfo").textContent = fill(T.listInfo, { count: rows.length, page: page + 1, pages });

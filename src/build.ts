@@ -4,6 +4,7 @@ import { type Config, ConfigError, loadConfig } from "./config.ts";
 import { pageData } from "./data.ts";
 import { loadEvents } from "./events.ts";
 import { clientScript, renderPage } from "./page.ts";
+import { loadSellers } from "./sellers.ts";
 
 let config: Config;
 try {
@@ -14,7 +15,12 @@ try {
   process.exit(1);
 }
 const rows = await loadEvents("events");
-const html = await renderPage(pageData(rows, new Date(), config.timeZone), config, await clientScript());
+const html = await renderPage(
+  pageData(rows, new Date(), config.timeZone),
+  config,
+  await clientScript(),
+  await loadSellers(),
+);
 await mkdir("public", { recursive: true });
 await writeFile("public/index.html", html);
 console.log(`public/index.html: ${rows.length} events, ${Math.round(html.length / 1024)} KB`);

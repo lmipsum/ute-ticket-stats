@@ -17,6 +17,10 @@ vendégjegy, mikor nyílik újra.
 
 Az oldal csak azokat a szakaszokat mutatja, amelyekhez van esemény.
 
+A jegyoldalak ikonjai: [`src/page/sellers/`](src/page/sellers/). A `sellers.json` a `seller` oszlop
+értékéhez rendeli a jegyoldal nevét, az ikon a `<seller>.png`, `.ico` vagy `.svg` fájl. Ikon nélkül
+a `seller` értéke jelenik meg.
+
 ## Adatok
 
 Havonta egy fájl: `events/ÉÉÉÉ-HH.csv` (UTF-8, fejléccel). Egy sor egy esemény:

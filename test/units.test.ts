@@ -168,7 +168,7 @@ describe("page", () => {
     // A section without rows is left out, its heading too.
     expect(body).not.toContain("<h2>");
     expect(table(["A"], [[null]]).text).toContain("<td>–</td>");
-    expect(clientData(data, CONFIG)).toMatchObject({ away: [], events: [] });
+    expect(clientData(data, CONFIG)).toMatchObject({ away: [], events: [], sellers: {} });
     expect(shown(null)).toBe("–");
     const page = await renderPage(data, { ...CONFIG, title: "<Stats>", language: "en" }, "void 0");
     expect(page).toContain('<html lang="en">');
@@ -193,11 +193,13 @@ describe("whole page", () => {
   it("renders the recorded events with every section and a working client", async () => {
     const { loadEvents } = await import("../src/events.ts");
     const { clientScript } = await import("../src/page.ts");
+    const { loadSellers } = await import("../src/sellers.ts");
     const data = pageData(await loadEvents("test/fixtures/events"), new Date("2026-12-31T12:00:00Z"));
     const page = await renderPage(
       data,
       { ...CONFIG, title: "UTE jegystatisztika", team: "Újpest FC" },
       await clientScript(),
+      await loadSellers(),
     );
     for (const text of [
       "808 esemény",
@@ -207,6 +209,7 @@ describe("whole page", () => {
       "kezdéskor zárult, 68 hely maradt",
       "Fenntartott szektorok",
       "Újpest FC · 808 esemény",
+      '"csakjegyek":{"label":"csakjegyek.hu","icon":"data:image/png;base64,',
       'id="data"',
     ])
       expect(page).toContain(text);

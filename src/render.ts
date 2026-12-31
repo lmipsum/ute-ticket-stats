@@ -3,6 +3,7 @@ import type { Config } from "./config.ts";
 import type { Opening, PageData, SaleView } from "./data.ts";
 import { daysText, hoursText } from "./duration.ts";
 import { html, type Markup, raw } from "./html.ts";
+import type { Seller } from "./sellers.ts";
 import { type ClientTexts, TEXTS, type Texts } from "./texts.ts";
 import { shown } from "./time.ts";
 
@@ -150,8 +151,8 @@ ${section(
  */
 const HIDDEN_EVENTS = new Set(["kickoff_window_started", "kickoff_window_ended", "unlisted"]);
 
-/** The data and texts the client needs: the sales' seat series and the event list. */
-export function clientData(d: PageData, config: Config) {
+/** The data and texts the client needs: the sales' seat series, the event list and its ticket sites. */
+export function clientData(d: PageData, config: Config, sellers: Readonly<Record<string, Seller>> = {}) {
   const t = TEXTS[config.language];
   const texts: ClientTexts = {
     events: t.events,
@@ -164,9 +165,13 @@ export function clientData(d: PageData, config: Config) {
     noSeats: t.noSeats,
     kickoff: t.kickoff,
   };
+  const events = d.events.filter(([, event]) => !HIDDEN_EVENTS.has(event));
+  const listed = new Set(events.map(([, , seller]) => seller));
   return {
     away: d.away.map((s) => ({ match: s.match, kickoff: s.kickoff, series: s.series })),
-    events: d.events.filter(([, event]) => !HIDDEN_EVENTS.has(event)),
+    events,
+    // Only the sites the list shows: each icon is carried inside the page.
+    sellers: Object.fromEntries(Object.entries(sellers).filter(([key]) => listed.has(key))),
     texts,
   };
 }
